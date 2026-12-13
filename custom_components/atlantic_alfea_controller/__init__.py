@@ -152,7 +152,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # without creating a Home Assistant entity via MQTT discovery.
     v3v_feedback = hass.data.setdefault(DOMAIN, {}).setdefault("v3v_feedback", {})
     v3v_feedback[entry.entry_id] = None
-    entry.async_on_unload(lambda: v3v_feedback.pop(entry.entry_id, None))
+    # Un rappel on_unload ne doit rien renvoyer : HA prendrait la valeur pour une coroutine.
+    def _clear_v3v_feedback() -> None:
+        v3v_feedback.pop(entry.entry_id, None)
+
+    entry.async_on_unload(_clear_v3v_feedback)
 
     def _handle_v3v(message) -> None:
         payload = message.payload
@@ -230,7 +234,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     programs[entry.entry_id] = WeeklyProgramImporter(
         hass, entry.entry_id, entry.options.get("bsb_base_url", "")
     )
-    entry.async_on_unload(lambda: programs.pop(entry.entry_id, None))
+
+    def _clear_programs() -> None:
+        programs.pop(entry.entry_id, None)
+
+    entry.async_on_unload(_clear_programs)
 
     monitor = AlfeaRuntimeMonitor(hass, entry)
     entry.runtime_data = monitor

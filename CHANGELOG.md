@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.29b4 (pré-version) — Correctif « Échec du déchargement »
+
+- Recharger l'intégration (options, rechargement manuel) ne la laisse plus en
+  échec avec toutes les entités indisponibles (bug présent depuis la 1.5.25).
+
 ## 1.5.29b3 (pré-version) — Choix du visuel dans le menu
 
 - Carte PAC Synoptique : nouveau réglage « Visuel de la carte » (schéma actuel,

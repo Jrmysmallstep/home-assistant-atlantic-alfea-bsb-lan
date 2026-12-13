@@ -41,6 +41,17 @@ async def async_setup(hass: HomeAssistant, _config: dict) -> bool:
                 str(Path(__file__).resolve().parent / "www" / "pac-synoptique-card.js"),
                 False,
             ),
+            # Carte photo optionnelle, reprise du fork de fastm3.
+            StaticPathConfig(
+                "/alfea-synoptique/pac-synoptique-photo-card.js",
+                str(Path(__file__).resolve().parent / "www" / "pac-synoptique-photo-card.js"),
+                False,
+            ),
+            StaticPathConfig(
+                "/alfea-synoptique/pac_synoptique",
+                str(Path(__file__).resolve().parent / "www" / "pac_synoptique"),
+                True,
+            ),
             StaticPathConfig(
                 "/alfea-synoptique/pac-programmes-card.js",
                 str(Path(__file__).resolve().parent / "www" / "pac-programmes-card.js"),

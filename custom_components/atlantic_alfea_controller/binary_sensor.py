@@ -10,10 +10,12 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
+from homeassistant.util import dt as dt_util
 
 from .clock import clock_offset_seconds, clock_source_ids, clock_source_is_fresh
 from .const import CLOCK_DESYNC_THRESHOLD_SECONDS, DOMAIN
@@ -79,6 +81,7 @@ async def async_setup_entry(
         )
     if all(clock_source_ids(hass, entry)):
         entities.append(AlfeaClockDesyncBinarySensor(hass, entry))
+    entities.append(AlfeaBsbOfflineBinarySensor(hass, entry))
     async_add_entities(entities)
 
 
@@ -383,4 +386,73 @@ class AlfeaClockDesyncBinarySensor(BinarySensorEntity):
                 self._handle_clock_interval,
                 timedelta(minutes=5),
             )
+        )
+
+
+_OFFLINE_DELAY_SECONDS = 120
+_OFFLINE_MIN_SOURCES = 3
+
+
+class AlfeaBsbOfflineBinarySensor(BinarySensorEntity):
+    """Problem when the BSB-LAN MQTT entities stay unavailable.
+
+    A single unavailable parameter is a mapping problem; most of them at once
+    means the gateway (or the MQTT broker) no longer answers.
+    """
+
+    _attr_has_entity_name = True
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_name = "PAC - BSB-LAN hors ligne"
+    _attr_should_poll = False
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_bsb_lan_offline"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    def _sources(self) -> list[str]:
+        registry = er.async_get(self.hass)
+        found = set()
+        for value in self._entry.data.values():
+            if not isinstance(value, str) or "." not in value:
+                continue
+            entity = registry.async_get(value)
+            if entity is not None and entity.platform == "mqtt":
+                found.add(value)
+        return sorted(found)
+
+    def _offline_since(self):
+        """Return since when most sources are unavailable, else None."""
+        sources = self._sources()
+        since = []
+        for entity_id in sources:
+            state = self.hass.states.get(entity_id)
+            if state is not None and state.state == "unavailable":
+                since.append(state.last_changed)
+        if len(sources) < _OFFLINE_MIN_SOURCES or len(since) < 0.8 * len(sources):
+            return None
+        # Moment from which the 80 % threshold has been reached.
+        return sorted(since)[-(-len(sources) * 4 // 5) - 1]
+
+    @property
+    def is_on(self) -> bool:
+        since = self._offline_since()
+        return since is not None and (
+            dt_util.utcnow() - since
+        ).total_seconds() >= _OFFLINE_DELAY_SECONDS
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        since = self._offline_since()
+        return {"hors_ligne_depuis": since.isoformat() if since else None}
+
+    @callback
+    def _refresh(self, _now=None) -> None:
+        self.async_write_ha_state()
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(
+            async_track_time_interval(self.hass, self._refresh, timedelta(seconds=30))
         )

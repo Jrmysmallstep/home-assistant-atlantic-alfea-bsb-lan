@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.29b1 (pré-version) — Alerte BSB-LAN et carte photo
+
+- Nouveau capteur « PAC - BSB-LAN hors ligne » : s'active quand au moins 80 %
+  des entités BSB-LAN (MQTT) sont indisponibles depuis 2 minutes.
+- Carte optionnelle `pac-synoptique-photo-card`, reprise du fork de fastm3
+  (merci à lui). La carte actuelle ne change pas.
+
 ## 1.5.28b1 (pré-version) — Fiabilité des lectures BSB-LAN, compatibilité HA 2027.11
 
 - Requêtes HTTP vers BSB-LAN envoyées une par une (file partagée), lectures

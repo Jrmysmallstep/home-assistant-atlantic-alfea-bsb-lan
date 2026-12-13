@@ -13,7 +13,9 @@ SRC, DST = WWW / "pac_synoptique", WWW / "pac_synoptique_etage"
 W, H = 2048, 1152
 S = 700            # décalage du rez-de-chaussée
 CUT = 297          # hauteur de mur retirée à l'étage
-HH = H + S
+HH = S + H - 40 - CUT          # 1515 : les deux niveaux ont la même hauteur
+K = 0.6            # échelle du module intérieur
+EXT = 830          # largeur du décor extérieur (les murs de gauche sont retirés)
 SETS = ["jour", "nuit"] + [f"{t}_{m}" for t in ("jour", "nuit") for m in ("brouillard", "neige", "pluie")]
 
 # Dessus du carrelage, découpe du plancher chauffant exclue (pixels image d'origine).
@@ -97,7 +99,7 @@ def clean_room(img):
     gy, gx = np.mgrid[0:y1 - y0, 0:x1 - x0]
     grid = basis(gx, gy)
     rng = np.random.default_rng(5)
-    grain = cv2.GaussianBlur(rng.normal(0, 5, gx.shape).astype(np.float32), (0, 0), .8)
+    grain = cv2.GaussianBlur(rng.normal(0, .6, gx.shape).astype(np.float32), (0, 0), .8)
     fill = np.empty_like(wall)
     for ch in range(3):
         coef = np.linalg.lstsq(basis(xs, ys), wall[ys, xs, ch], rcond=None)[0]
@@ -162,11 +164,14 @@ def valve(img, cx, cy):
 
 
 RED, BLUE = (36, 46, 170), (150, 92, 30)          # BGR
-# Une ligne départ / retour par niveau (RDC : pixels d'origine ; étage : pixels de l'image finale).
-RDC_RED = [(1058, 560), (1425, 560), (1425, 815)]
-RDC_BLUE = [(1058, 584), (1401, 584), (1401, 815)]
-UP_RED = [(1038, 986), (1038, 262), (1425, 262), (1425, 515)]
-UP_BLUE = [(1012, 986), (1012, 286), (1401, 286), (1401, 515)]
+PURPLE, CYAN = (170, 62, 122), (205, 170, 30)
+# Tracés en pixels d'un niveau (hauteur 815) : les lignes courent au ras des plinthes (y=479).
+RDC_RED = [(992, 447), (1425, 447), (1425, 613), (1458, 613)]
+RDC_BLUE = [(992, 469), (1401, 469), (1401, 624), (1458, 624)]
+UP_RED = [(938, S + 212), (938, 447), (1425, 447), (1425, 613), (1458, 613)]
+UP_BLUE = [(962, S + 212), (962, 469), (1401, 469), (1401, 624), (1458, 624)]
+GAZ = [(540, 525), (850, 525), (850, 350), (882, 350)]       # liaisons frigorifiques (RDC)
+LIQUIDE = [(882, 505), (866, 505), (866, 558), (540, 558)]
 
 # Isolant du plancher chauffant (dessus) et repère en perspective du serpentin.
 MAT = [(1447, 897), (1786, 893), (1802, 902), (1825, 902), (1877, 922), (1907, 935), (1932, 955),
@@ -195,7 +200,7 @@ def rounded(points, radius=38, steps=6):
     return out
 
 
-def spiral(d=36, rings=3):
+def spiral(d=55, rings=2):
     """Un seul serpentin en escargot : départ et retour parallèles, reliés au centre."""
     p, red, blue = 2 * d, [(-20, 0)], [(-20, d)]
     for k in range(rings):
@@ -284,55 +289,107 @@ def skirting(room, colour):
 
 
 def extend_left(out, img):
-    """Ciel continu : teinte étirée sans motif, détail (étoiles, nuages fins) à l'échelle 1."""
-    height = S + 315
+    """Ciel continu au-dessus, puis jardin d'origine remonté de CUT ; prolongé en miroir jusqu'à EXT."""
+    height = S + 315 - CUT
     sky = img[0:315, 0:540].astype(np.float32)
     smooth = cv2.GaussianBlur(sky, (0, 0), 14)
-    tone = cv2.GaussianBlur(cv2.resize(smooth, (690, height), interpolation=cv2.INTER_CUBIC), (0, 0), 30)
+    tone = cv2.GaussianBlur(cv2.resize(smooth, (EXT, height), interpolation=cv2.INTER_CUBIC), (0, 0), 30)
     detail = sky - cv2.GaussianBlur(sky, (0, 0), 3)
     rng = np.random.default_rng(9)
     layer = np.zeros_like(tone)
     for y in range(0, height, 250):
-        for x in range(0, 690, 300):
-            h, w = min(250, height - y), min(300, 690 - x)
+        for x in range(0, EXT, 300):
+            h, w = min(250, height - y), min(300, EXT - x)
             oy, ox = int(rng.integers(0, 315 - 250)), int(rng.integers(0, 540 - 300))
             layer[y:y + h, x:x + w] = detail[oy:oy + h, ox:ox + w]
     big = tone + layer
-    ramp = np.clip((np.arange(height) - (height - 300)) / 300, 0, 1)[:, None, None]
-    low = np.concatenate([sky, sky[:, ::-1][:, :150]], axis=1)
+    ramp = np.clip((np.arange(height) - (height - 200)) / 200, 0, 1)[:, None, None]
+    low = np.concatenate([sky, sky[:, ::-1][:, :EXT - 540]], axis=1)
     low = cv2.copyMakeBorder(low, height - 315, 0, 0, 0, cv2.BORDER_REFLECT)
-    out[:height, :690] = np.clip(big * (1 - ramp) + low * ramp, 0, 255).astype(np.uint8)
+    out[:height, :EXT] = np.clip(big * (1 - ramp) + low * ramp, 0, 255).astype(np.uint8)
+    out[height:height + 45, :EXT] = out[height - 45:height, :EXT][::-1]
+    garden = img[315:1112]
+    scene = np.concatenate([garden[:, :672], garden[:, 672 - (EXT - 672):672][:, ::-1]], axis=1).astype(np.float32)
+    a = np.clip(np.arange(scene.shape[0]) / 45, 0, 1)[:, None, None]
+    out[height:HH, :EXT] = np.clip(out[height:HH, :EXT] * (1 - a) + scene * a, 0, 255).astype(np.uint8)
+    out[height:HH, :EXT][45:] = scene[45:].astype(np.uint8)
+
+
+def smooth_ceiling(room):
+    """Plafond uni, de la même teinte que les murs (les spots sont conservés)."""
+    mask = np.zeros(room.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [np.array([(808, 140), (2048, 140), (2048, 236), (872, 236)], np.int32)], 255, cv2.LINE_AA)
+    gray = cv2.cvtColor(room, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    ceil = float(np.median(gray[150:225, 1000:1800]))
+    wall = float(np.median(gray[320:420, 1200:1800]))
+    lamps = cv2.dilate(((gray > ceil + 35) & (mask > 0)).astype(np.uint8), np.ones((9, 9), np.uint8))
+    a = mask.astype(np.float32) / 255 * (1 - cv2.GaussianBlur(lamps.astype(np.float32), (0, 0), 3))
+    ramp = np.interp(np.arange(H), [140, 236], [wall * .96, wall * 1.0])[:, None]
+    flat = np.broadcast_to((ramp)[..., None], (H, W, 1)) * np.array([1.0, 1.0, .995], np.float32)
+    out = (room * (1 - a[..., None]) + np.clip(flat, 0, 255) * a[..., None]).astype(np.uint8)
+    edge = tuple(wall * .86 for _ in range(3))
+    cv2.line(out, (872, 236), (1973, 236), edge, 1, cv2.LINE_AA)
+    cv2.line(out, (808, 140), (872, 236), edge, 1, cv2.LINE_AA)
+    return out
+
+
+def shrink(a):
+    """Retire CUT lignes de mur : image d'origine -> pixels d'un niveau (815 lignes)."""
+    short = cv2.resize(a[235:776], (W, 541 - CUT), interpolation=cv2.INTER_AREA)
+    return np.concatenate([a[:235], short, a[776:1112]])
+
+
+def scaled_module(a):
+    """Module intérieur réduit, posé au sol du niveau."""
+    part = a[283:844, 880:1062]
+    return cv2.resize(part, (round(182 * K), round(561 * K)), interpolation=cv2.INTER_AREA)
+
+
+def open_wall(out, back, dy):
+    """Retire la colonne maçonnerie + isolant de gauche ; il ne reste qu'un voile fin."""
+    mask = np.zeros(out.shape[:2], np.uint8)
+    poly = np.array([(676, 112), (797, 112), (797, 598), (748, 716), (676, 716)], np.int32) + (0, dy)
+    cv2.fillPoly(mask, [poly], 255, cv2.LINE_AA)
+    a = (mask.astype(np.float32) / 255)[..., None]
+    out[:] = (out * (1 - a) + back * a).astype(np.uint8)
+    tone = float(out[dy + 300, 1500].mean())
+    cv2.rectangle(out, (795, dy + 112), (808, dy + 598), (tone * .93,) * 3, -1)
+    cv2.line(out, (795, dy + 112), (795, dy + 598), (tone * .55,) * 3, 2, cv2.LINE_AA)
 
 
 def build_base(img):
     img = single_coil(img)
-    room = whiten(side_wall(clean_room(img)))
-    wood = lay(skirting(room, (62, 98, 145)), chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2])
-    short = cv2.resize(wood[235:776], (W, 541 - CUT), interpolation=cv2.INTER_AREA)
-    upstairs = np.concatenate([wood[:235], short, wood[776:1112]])   # 815 lignes
-    upstairs[470:610, 690:740] = cv2.resize(upstairs[300:440, 690:740], (50, 140))   # sans liaisons frigo
-    ground = lay(skirting(room, (128, 130, 132)), tiles(), 1.04, [(880, 799)] + FLOOR[1:-2])
-    ground[281:847, 878:1064] = img[281:847, 878:1064]               # le module intérieur
-    links = cv2.cvtColor(img[500:815, 842:884], cv2.COLOR_BGR2HSV)   # ses liaisons frigorifiques
-    links = ((links[..., 1] > 120) & (links[..., 2] > 50) & ((links[..., 0] > 75) & (links[..., 0] < 170))).astype(np.uint8)
-    links = cv2.dilate(links, np.ones((3, 3), np.uint8)) > 0
-    ground[500:815, 842:884][links] = img[500:815, 842:884][links]
-    pipe(ground, RDC_BLUE, BLUE)
-    pipe(ground, RDC_RED, RED)
-    valve(ground, 962, 492)
-    out = np.zeros((HH, W, 3), np.uint8)
-    out[S + 315:] = ground[315:]
-    extend_left(out, img)
-    out[S + 115:S + 315, 690:] = ground[115:315, 690:]
-    out[S + 115:S + 315, 690:808] = img[315:515, 690:808]            # mur continu (sans débord de toit)
+    room = smooth_ceiling(whiten(side_wall(clean_room(img))))
+    upstairs = shrink(lay(skirting(room, (62, 98, 145)), chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2]))
+    ground = shrink(lay(skirting(room, (128, 130, 132)), tiles(), 1.04, [(880, 799)] + FLOOR[1:-2]))
+    back = np.zeros((HH, W, 3), np.uint8)
+    extend_left(back, img)
+    out = back.copy()
+    out[S + 115:, 690:] = ground[115:, 690:]
     out[:815, 690:] = upstairs[:, 690:]
     out[S + 112:S + 142, 690:] = out[S + 82:S + 112, 690:]           # dalle entre les deux niveaux
+    open_wall(out, back, 0)
+    open_wall(out, back, S)
     eave = np.zeros((H, W), np.uint8)
-    cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 232), (682, 222), (628, 168), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
+    cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 138), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
     a = (eave[0:262, 540:690].astype(np.float32) / 255)[..., None]
     out[0:262, 540:690] = (out[0:262, 540:690] * (1 - a) + img[0:262, 540:690] * a).astype(np.uint8)
+    valve(img, 962, 492)
+    unit = scaled_module(img)
+    y0 = S + 547 - unit.shape[0]
+    shadow = np.zeros(out.shape[:2], np.float32)
+    shadow[y0 + 8:S + 556, 888:888 + unit.shape[1]] = .3
+    out = (out * (1 - cv2.GaussianBlur(shadow, (0, 0), 7))[..., None]).astype(np.uint8)
+    lower = out[S:]
+    pipe(lower, GAZ[:2], PURPLE, 2.2)
+    pipe(lower, LIQUIDE[2:], CYAN, 2.2)
+    pipe(lower, GAZ[1:], PURPLE, 1.3)
+    pipe(lower, LIQUIDE[:3], CYAN, 1.3)
+    pipe(lower, RDC_BLUE, BLUE)
+    pipe(lower, RDC_RED, RED)
     pipe(out, UP_BLUE, BLUE)
     pipe(out, UP_RED, RED)
+    out[y0:y0 + unit.shape[0], 880:880 + unit.shape[1]] = unit
     return out
 
 
@@ -349,13 +406,21 @@ def build_layer(name, layers):
     channels = layers[name].shape[2]
     hot, cold = (40, 90, 255), (255, 160, 58)
     red, blue = spiral()
+    red, blue = red - (0, CUT), blue - (0, CUT)
     if name == "calque_c1":                                          # RDC
         return glow_layer([(RDC_RED, hot), (RDC_BLUE, cold), (red, hot), (blue, cold)], S, channels)
     if name == "calque_c2":                                          # étage
-        up = glow_layer([(UP_RED, hot), (UP_BLUE, cold)], 0, channels)
-        return cv2.max(up, glow_layer([(red, hot), (blue, cold)], -CUT, channels))
+        return glow_layer([(UP_RED, hot), (UP_BLUE, cold), (red, hot), (blue, cold)], 0, channels)
+    if name == "calque_frigo":
+        return glow_layer([(GAZ, (255, 100, 200)), (LIQUIDE, (255, 240, 60))], S, channels)
     out = np.zeros((HH, W, channels), np.uint8)
-    out[S:] = layers[name]
+    if name in ("calque_module", "calque_ecs_resistance", "calque_ecs_serpentin"):
+        unit = scaled_module(layers[name])
+        out[S + 547 - unit.shape[0]:S + 547, 880:880 + unit.shape[1]] = unit
+        return out
+    part = shrink(layers[name])
+    out[S + 115:, 690:] = part[115:, 690:]
+    out[S + 315 - CUT:, :690] = layers[name][315:1112, :690]
     return out
 
 

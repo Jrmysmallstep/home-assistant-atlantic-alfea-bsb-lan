@@ -14,8 +14,8 @@ W, H = 2048, 1152
 S = 700            # décalage du rez-de-chaussée
 CUT = 297          # hauteur de mur retirée à l'étage
 HH = S + H - 40 - CUT          # 1515 : les deux niveaux ont la même hauteur
-K = 0.6            # échelle du module intérieur
-EXT = 830          # largeur du décor extérieur (les murs de gauche sont retirés)
+KX, KY = 0.75, 0.66   # échelle du module intérieur (un peu élargi)
+EXT = 830          # largeur du décor extérieur (jardin prolongé sous le débord de toit)
 SETS = ["jour", "nuit"] + [f"{t}_{m}" for t in ("jour", "nuit") for m in ("brouillard", "neige", "pluie")]
 
 # Dessus du carrelage, découpe du plancher chauffant exclue (pixels image d'origine).
@@ -166,11 +166,11 @@ def valve(img, cx, cy):
 RED, BLUE = (36, 46, 170), (150, 92, 30)          # BGR
 PURPLE, CYAN = (170, 62, 122), (205, 170, 30)
 # Tracés en pixels d'un niveau (hauteur 815) : les lignes courent au ras des plinthes (y=479).
-RDC_RED = [(992, 447), (1425, 447), (1425, 613), (1458, 613)]
-RDC_BLUE = [(992, 469), (1401, 469), (1401, 624), (1458, 624)]
-UP_RED = [(938, S + 212), (938, 447), (1425, 447), (1425, 613), (1458, 613)]
-UP_BLUE = [(962, S + 212), (962, 469), (1401, 469), (1401, 624), (1458, 624)]
-GAZ = [(540, 525), (850, 525), (850, 350), (882, 350)]       # liaisons frigorifiques (RDC)
+RDC_RED = [(1016, 447), (1425, 447), (1425, 613), (1458, 613)]
+RDC_BLUE = [(1016, 469), (1401, 469), (1401, 624), (1458, 624)]
+UP_RED = [(955, S + 182), (955, 447), (1425, 447), (1425, 613), (1458, 613)]
+UP_BLUE = [(985, S + 182), (985, 469), (1401, 469), (1401, 624), (1458, 624)]
+GAZ = [(540, 525), (850, 525), (850, 320), (882, 320)]       # liaisons frigorifiques (RDC)
 LIQUIDE = [(882, 505), (866, 505), (866, 558), (540, 558)]
 
 # Isolant du plancher chauffant (dessus) et repère en perspective du serpentin.
@@ -342,19 +342,7 @@ def shrink(a):
 def scaled_module(a):
     """Module intérieur réduit, posé au sol du niveau."""
     part = a[283:844, 880:1062]
-    return cv2.resize(part, (round(182 * K), round(561 * K)), interpolation=cv2.INTER_AREA)
-
-
-def open_wall(out, back, dy):
-    """Retire la colonne maçonnerie + isolant de gauche ; il ne reste qu'un voile fin."""
-    mask = np.zeros(out.shape[:2], np.uint8)
-    poly = np.array([(676, 112), (797, 112), (797, 598), (748, 716), (676, 716)], np.int32) + (0, dy)
-    cv2.fillPoly(mask, [poly], 255, cv2.LINE_AA)
-    a = (mask.astype(np.float32) / 255)[..., None]
-    out[:] = (out * (1 - a) + back * a).astype(np.uint8)
-    tone = float(out[dy + 300, 1500].mean())
-    cv2.rectangle(out, (795, dy + 112), (808, dy + 598), (tone * .93,) * 3, -1)
-    cv2.line(out, (795, dy + 112), (795, dy + 598), (tone * .55,) * 3, 2, cv2.LINE_AA)
+    return cv2.resize(part, (round(182 * KX), round(561 * KY)), interpolation=cv2.INTER_AREA)
 
 
 def build_base(img):
@@ -362,16 +350,16 @@ def build_base(img):
     room = smooth_ceiling(whiten(side_wall(clean_room(img))))
     upstairs = shrink(lay(skirting(room, (62, 98, 145)), chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2]))
     ground = shrink(lay(skirting(room, (128, 130, 132)), tiles(), 1.04, [(880, 799)] + FLOOR[1:-2]))
+    upstairs[495:590, 690:745] = upstairs[360:455, 690:745]          # pas de passage frigo à l'étage
     back = np.zeros((HH, W, 3), np.uint8)
     extend_left(back, img)
     out = back.copy()
     out[S + 115:, 690:] = ground[115:, 690:]
     out[:815, 690:] = upstairs[:, 690:]
     out[S + 112:S + 142, 690:] = out[S + 82:S + 112, 690:]           # dalle entre les deux niveaux
-    open_wall(out, back, 0)
-    open_wall(out, back, S)
+    out[S + 115:S + 240, 690:808] = ground[245:370, 690:808]         # mur continu (sans débord de toit)
     eave = np.zeros((H, W), np.uint8)
-    cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 138), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
+    cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 232), (682, 222), (628, 168), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
     a = (eave[0:262, 540:690].astype(np.float32) / 255)[..., None]
     out[0:262, 540:690] = (out[0:262, 540:690] * (1 - a) + img[0:262, 540:690] * a).astype(np.uint8)
     valve(img, 962, 492)

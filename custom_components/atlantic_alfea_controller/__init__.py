@@ -53,6 +53,11 @@ async def async_setup(hass: HomeAssistant, _config: dict) -> bool:
                 True,
             ),
             StaticPathConfig(
+                "/alfea-synoptique/pac_synoptique_etage",
+                str(Path(__file__).resolve().parent / "www" / "pac_synoptique_etage"),
+                True,
+            ),
+            StaticPathConfig(
                 "/alfea-synoptique/pac-programmes-card.js",
                 str(Path(__file__).resolve().parent / "www" / "pac-programmes-card.js"),
                 False,

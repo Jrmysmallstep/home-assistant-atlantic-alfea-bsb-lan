@@ -1,0 +1,257 @@
+"""Construit le décor « maison à étage » à partir des images de la carte photo.
+
+RDC = circuit 1, étage = circuit 2, deux planchers chauffants, sans radiateur.
+Usage : python3 tools/generer_maison_etage.py  (Pillow, numpy, opencv)
+"""
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+WWW = Path(__file__).resolve().parents[1] / "custom_components/atlantic_alfea_controller/www"
+SRC, DST = WWW / "pac_synoptique", WWW / "pac_synoptique_etage"
+W, H = 2048, 1152
+S = 700            # décalage du rez-de-chaussée
+CUT = 297          # hauteur de mur retirée à l'étage
+HH = H + S
+SETS = ["jour", "nuit"] + [f"{t}_{m}" for t in ("jour", "nuit") for m in ("brouillard", "neige", "pluie")]
+
+# Dessus du carrelage, découpe du plancher chauffant exclue (pixels image d'origine).
+FLOOR = [(1067, 799), (1973, 799), (1973, 851), (2048, 859), (2048, 955), (1969, 908), (1943, 903),
+         (1885, 888), (1850, 875), (1813, 867), (1811, 853), (1437, 855), (1437, 869), (1383, 872),
+         (1383, 879), (1405, 893), (1405, 915), (1351, 915), (1363, 941), (1391, 951), (1391, 1017),
+         (750, 1017), (850, 848), (880, 840), (1067, 840)]
+
+
+def tiles():
+    rng = np.random.default_rng(3)
+    t = np.full((900, 1900, 3), 0, np.float32)
+    for y in range(0, 900, 190):
+        for x in range(0, 1900, 190):
+            t[y:y + 190, x:x + 190] = 138 + rng.uniform(-7, 7)
+    noise = cv2.GaussianBlur(rng.normal(0, 26, t.shape[:2]).astype(np.float32), (0, 0), 2)
+    t += noise[..., None]
+    t[::190] = t[1::190] = t[2::190] = 82
+    t[:, ::190] = t[:, 1::190] = t[:, 2::190] = 82
+    return np.clip(t * np.array([0.96, 0.99, 1.02], np.float32), 0, 255).astype(np.uint8)
+
+
+def chevrons():
+    rng = np.random.default_rng(11)
+    t = np.zeros((900, 1900, 3), np.uint8)
+    col, plank = 120, 48
+    for i in range(0, 1900 // col + 1):
+        x0, x1 = i * col, (i + 1) * col
+        rise = col if i % 2 == 0 else -col
+        for y in range(-col * 2, 900 + col * 2, plank):
+            a, b = (y, y - rise) if rise > 0 else (y + rise, y)
+            pts = np.array([(x0, a), (x1, b), (x1, b + plank), (x0, a + plank)], np.int32)
+            k = rng.uniform(0.82, 1.14)
+            colour = tuple(int(c * k) for c in (66, 102, 148))  # BGR, chêne
+            cv2.fillConvexPoly(t, pts, colour, cv2.LINE_AA)
+            for _ in range(3):
+                o = int(rng.integers(6, plank - 6))
+                cv2.line(t, (x0, a + o), (x1, b + o), tuple(int(c * .86) for c in colour), 1, cv2.LINE_AA)
+            cv2.polylines(t, [pts], True, (30, 55, 90), 2, cv2.LINE_AA)
+        cv2.line(t, (x0, 0), (x0, 900), (28, 50, 84), 3)
+    return t
+
+
+def lay(img, texture, gain, floor=FLOOR):
+    """Pose une texture en perspective sur le sol en gardant l'éclairage d'origine."""
+    mask = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [np.array(floor, np.int32)], 255, cv2.LINE_AA)
+    src = np.float32([(0, 0), (1900, 0), (1900, 900), (0, 900)])
+    dst = np.float32([(710, 799), (2158, 799), (2500, 1017), (600, 1017)])
+    warped = cv2.warpPerspective(texture, cv2.getPerspectiveTransform(src, dst), (W, H), flags=cv2.INTER_AREA)
+    lum = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    mean = float(lum[mask > 200].mean())
+    light = cv2.medianBlur(np.where(mask > 200, lum, int(mean)).astype(np.uint8), 41)
+    light = cv2.GaussianBlur(light, (0, 0), 12).astype(np.float32) / mean
+    new = np.clip(warped.astype(np.float32) * light[..., None] * gain, 0, 255)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    pipes = cv2.dilate(((hsv[..., 1] > 170) & (hsv[..., 2] > 60)).astype(np.uint8), np.ones((3, 3), np.uint8))
+    pipes[820:] = 0
+    a = (mask.astype(np.float32) / 255 * (1 - pipes))[..., None]
+    return (img * (1 - a) + new * a).astype(np.uint8)
+
+
+def clean_room(img):
+    """La même pièce sans module, radiateur ni tuyaux."""
+    out = img.copy()
+    x0, x1, y0, y1 = 872, 1972, 250, 776
+    wall = out[y0:y1, x0:x1].astype(np.float32)
+    hsv = cv2.cvtColor(out[y0:y1, x0:x1], cv2.COLOR_BGR2HSV)
+    keep = np.ones(wall.shape[:2], bool)
+    for a, b, c, d in ((872, 1066, 262, 776), (1590, 1870, 590, 750), (1295, 1460, 640, 776)):
+        keep[max(c - y0, 0):d - y0, a - x0:b - x0] = False
+    blocked = cv2.dilate((hsv[..., 1] > 130).astype(np.uint8), np.ones((15, 15), np.uint8)) > 0
+    keep &= ~blocked
+    ys, xs = np.nonzero(keep)
+    ys, xs = ys[::37], xs[::37]
+
+    def basis(x, y):
+        x, y = x / (x1 - x0), y / (y1 - y0)
+        return np.stack([x ** i * y ** j for i in range(6) for j in range(6 - i)], -1).astype(np.float32)
+
+    gy, gx = np.mgrid[0:y1 - y0, 0:x1 - x0]
+    grid = basis(gx, gy)
+    rng = np.random.default_rng(5)
+    grain = cv2.GaussianBlur(rng.normal(0, 5, gx.shape).astype(np.float32), (0, 0), .8)
+    fill = np.empty_like(wall)
+    for ch in range(3):
+        coef = np.linalg.lstsq(basis(xs, ys), wall[ys, xs, ch], rcond=None)[0]
+        fill[..., ch] = grid @ coef + grain
+    out[y0:y1, x0:x1] = np.clip(fill, 0, 255).astype(np.uint8)
+    edge = out[y0:y1, 1100:1140].astype(np.float32).mean(axis=1, keepdims=True)
+    ramp = np.clip((1140 - np.arange(x0, 1140)) / 40, 0, 1)[None, :, None]
+    shade = np.clip(.97 + (np.arange(x0, 1140) - x0) / 6000, .97, 1)[None, :, None]
+    part = out[y0:y1, x0:1140].astype(np.float32)
+    out[y0:y1, x0:1140] = np.clip(part * (1 - ramp) + edge * shade * ramp, 0, 255).astype(np.uint8)
+    strip = img[776:799, 1500:1900]
+    for x in range(x0, x1, 400):
+        w = min(400, x1 - x)
+        out[776:799, x:x + w] = strip[:, :w]
+    out[799:850, 872:1068] = out[799:850, 1070:1266]                 # sol sous le module
+    out[330:790, 842:884] = cv2.resize(out[250:330, 842:884], (42, 460))
+    stub = np.zeros(out.shape[:2], np.uint8)
+    stub[785:830, 840:884] = 255
+    return cv2.inpaint(out, stub, 7, cv2.INPAINT_TELEA)
+
+
+def pipe(img, pts, colour):
+    pts = np.array(pts, np.int32)
+    for width, k, off in ((9, .45, 0), (6, 1.0, 0), (1, 1.7, -1)):
+        c = tuple(int(min(255, v * k)) for v in colour)
+        cv2.polylines(img, [pts + (off, off)], False, c, width, cv2.LINE_AA)
+
+
+def valve(img, cx, cy):
+    """Vanne 3 voies en laiton avec son moteur, dessinée en 4x puis réduite."""
+    k = 4
+    w, h = 130 * k, 140 * k
+    rgb = np.zeros((h, w, 3), np.float32)
+    a = np.zeros((h, w), np.float32)
+
+    def cyl(x0, y0, x1, y1, colour, vertical=False):
+        x0, y0, x1, y1 = (v * k for v in (x0, y0, x1, y1))
+        n = (x1 - x0) if vertical else (y1 - y0)
+        t = np.linspace(-1, 1, n)
+        shade = .38 + .72 * np.sqrt(np.clip(1 - t ** 2, 0, 1)) + .55 * np.exp(-((t + .35) / .16) ** 2)
+        line = shade[:, None] * np.array(colour, np.float32)
+        rgb[y0:y1, x0:x1] = line[None] if vertical else line[:, None]
+        a[y0:y1, x0:x1] = 1
+
+    brass, nut = (62, 150, 196), (48, 122, 165)
+    cyl(10, 82, 120, 104, brass)                      # corps
+    cyl(54, 93, 76, 134, brass, True)                 # sortie ballon
+    for x in (10, 32, 86, 108):
+        cyl(x, 77, x + 12, 109, nut)                  # écrous
+    cyl(49, 116, 81, 128, nut, True)
+    cyl(48, 78, 82, 108, brass)                       # boisseau
+    cyl(56, 58, 74, 80, (150, 150, 155), True)        # axe
+    cyl(36, 14, 94, 62, (58, 60, 66), True)           # moteur
+    cyl(36, 14, 94, 26, (40, 40, 175), True)          # capot rouge
+    rgb = cv2.resize(np.clip(rgb, 0, 255), (100, 108), interpolation=cv2.INTER_AREA)
+    a = cv2.resize(a, (100, 108), interpolation=cv2.INTER_AREA)[..., None]
+    y, x = cy - 72, cx - 50
+    roi = img[y:y + 108, x:x + 100].astype(np.float32)
+    shadow = cv2.GaussianBlur(np.roll(np.roll(a[..., 0], 6, 0), 6, 1), (0, 0), 4)[..., None]
+    roi *= 1 - .5 * shadow
+    img[y:y + 108, x:x + 100] = np.clip(roi * (1 - a) + rgb * a * (roi.mean() / 140 + .35).clip(.55, 1.05), 0, 255)
+
+
+RED, BLUE = (36, 46, 170), (150, 92, 30)          # BGR
+UP_RED = [(1038, 986), (1038, 292), (1331, 292), (1331, 356)]
+UP_BLUE = [(1012, 986), (1012, 314), (1312, 314), (1312, 404)]
+
+
+def extend_left(out, img):
+    """Ciel continu : teinte étirée sans motif, détail (étoiles, nuages fins) à l'échelle 1."""
+    height = S + 315
+    sky = img[0:315, 0:540].astype(np.float32)
+    smooth = cv2.GaussianBlur(sky, (0, 0), 14)
+    tone = cv2.GaussianBlur(cv2.resize(smooth, (690, height), interpolation=cv2.INTER_CUBIC), (0, 0), 30)
+    detail = sky - cv2.GaussianBlur(sky, (0, 0), 3)
+    rng = np.random.default_rng(9)
+    layer = np.zeros_like(tone)
+    for y in range(0, height, 250):
+        for x in range(0, 690, 300):
+            h, w = min(250, height - y), min(300, 690 - x)
+            oy, ox = int(rng.integers(0, 315 - 250)), int(rng.integers(0, 540 - 300))
+            layer[y:y + h, x:x + w] = detail[oy:oy + h, ox:ox + w]
+    big = tone + layer
+    ramp = np.clip((np.arange(height) - (height - 300)) / 300, 0, 1)[:, None, None]
+    low = np.concatenate([sky, sky[:, ::-1][:, :150]], axis=1)
+    low = cv2.copyMakeBorder(low, height - 315, 0, 0, 0, cv2.BORDER_REFLECT)
+    out[:height, :690] = np.clip(big * (1 - ramp) + low * ramp, 0, 255).astype(np.uint8)
+
+
+def build_base(img):
+    room = clean_room(img)
+    wood = lay(room, chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2])
+    short = cv2.resize(wood[235:776], (W, 541 - CUT), interpolation=cv2.INTER_AREA)
+    upstairs = np.concatenate([wood[:235], short, wood[776:1112]])   # 815 lignes
+    upstairs[470:610, 690:740] = cv2.resize(upstairs[300:440, 690:740], (50, 140))   # sans liaisons frigo
+    ground = lay(img, tiles(), 1.04)
+    bare = np.zeros((H, W), np.uint8)
+    for x0, y0, x1, y1 in ((940, 258, 1062, 282), (1062, 258, 1600, 298), (1550, 290, 1605, 730), (1555, 580, 1885, 755)):
+        bare[y0:y1, x0:x1] = 255
+    x, y, w, h = cv2.boundingRect(bare)
+    ground = cv2.seamlessClone(room[y:y + h, x:x + w], ground, bare[y:y + h, x:x + w],
+                               (x + w // 2, y + h // 2), cv2.NORMAL_CLONE)
+    valve(ground, 962, 492)
+    out = np.zeros((HH, W, 3), np.uint8)
+    out[S + 315:] = ground[315:]
+    extend_left(out, img)
+    out[S + 115:S + 315, 690:] = ground[115:315, 690:]
+    out[S + 115:S + 315, 690:842] = img[315:515, 690:842]            # mur continu (sans débord de toit)
+    out[:815, 690:] = upstairs[:, 690:]
+    out[S + 112:S + 142, 690:] = out[S + 82:S + 112, 690:]           # dalle entre les deux niveaux
+    eave = np.zeros((H, W), np.uint8)
+    cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 232), (682, 222), (628, 168), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
+    a = (eave[0:262, 540:690].astype(np.float32) / 255)[..., None]
+    out[0:262, 540:690] = (out[0:262, 540:690] * (1 - a) + img[0:262, 540:690] * a).astype(np.uint8)
+    manifold = img[642:812, 1296:1456].copy()
+    pipe(out, UP_RED, RED)
+    pipe(out, UP_BLUE, BLUE)
+    solid = (cv2.cvtColor(manifold, cv2.COLOR_BGR2HSV)[..., 1] > 105).astype(np.uint8)
+    a = cv2.GaussianBlur(cv2.dilate(solid, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), .7)[..., None]
+    roi = out[642 - CUT:812 - CUT, 1296:1456]
+    roi[:] = (roi * (1 - a) + manifold * a).astype(np.uint8)
+    return out
+
+
+def build_layer(name, layers):
+    out = np.zeros((HH, W, layers[name].shape[2]), np.uint8)
+    if name == "calque_c1":                                          # RDC : ancien plancher
+        out[S:] = layers["calque_c2"]
+    elif name == "calque_c2":                                        # étage
+        out[640 - CUT:815] = layers["calque_c2"][640:815 + CUT]
+        glow = np.zeros((HH, W, 3), np.uint8)
+        for pts, col in ((UP_RED, (40, 90, 255)), (UP_BLUE, (255, 160, 58))):
+            cv2.polylines(glow, [np.array(pts, np.int32)], False, col, 5, cv2.LINE_AA)
+        glow = cv2.add(glow, cv2.GaussianBlur(glow, (0, 0), 6))
+        out[..., :3] = cv2.add(out[..., :3], glow)
+        if out.shape[2] == 4:
+            out[..., 3] = np.maximum(out[..., 3], glow.max(axis=2))
+    else:
+        out[S:] = layers[name]
+    return out
+
+
+def main():
+    for name in SETS:
+        (DST / name).mkdir(parents=True, exist_ok=True)
+        read = lambda f: cv2.imread(str(SRC / name / f"{f}.webp"), cv2.IMREAD_UNCHANGED)
+        save = lambda f, a, q: cv2.imwrite(str(DST / name / f"{f}.webp"), a, [cv2.IMWRITE_WEBP_QUALITY, q])
+        save("base", build_base(read("base")[..., :3]), 84)
+        layers = {p.stem: read(p.stem) for p in (SRC / name).glob("calque_*.webp")
+                  if p.stem not in ("calque_c1_radiateur", "calque_ventilateur_double", "calque_frigo_sans_ecs")}
+        for layer in layers:
+            save(layer, build_layer(layer, layers), 80)
+        save("calque_c1_radiateur", np.zeros((4, 4, 4), np.uint8), 80)
+
+
+if __name__ == "__main__":
+    main()

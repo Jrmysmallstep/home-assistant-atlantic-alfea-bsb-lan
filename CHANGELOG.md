@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.28b1 (pré-version) — Fiabilité des lectures BSB-LAN, compatibilité HA 2027.11
+
+- Requêtes HTTP vers BSB-LAN envoyées une par une (file partagée), lectures
+  réessayées une fois après 2 s. Les écritures ne sont jamais réessayées.
+- Journaux : le type de l'erreur est affiché (les messages étaient vides).
+- Thermostats et ECS : propriétés de température natives (`native_*`).
+- Dérogation inchangée.
+
 ## 1.5.27 — Correctif thread safety
 
 - Les rappels planifiés sur la boucle de Home Assistant sont désormais marqués

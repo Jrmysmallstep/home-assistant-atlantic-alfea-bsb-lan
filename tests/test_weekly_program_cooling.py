@@ -83,7 +83,7 @@ class TestCoolingWeeklyPrograms(unittest.TestCase):
         )
 
     def test_no_write_calls_in_importer(self):
-        self.assertIn("/JQ=", TEXT)
+        self.assertIn("JQ={parameter}", TEXT)
         self.assertNotIn("/JS=", TEXT)
         self.assertNotIn("session.post(", TEXT)
 

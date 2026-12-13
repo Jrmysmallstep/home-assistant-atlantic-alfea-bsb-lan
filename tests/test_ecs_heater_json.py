@@ -28,7 +28,7 @@ class TestEcs8821Json(unittest.TestCase):
 
     def test_polling_never_writes_to_bsb(self):
         source = SOURCE.read_text(encoding="utf-8")
-        self.assertIn("/JQ=8821", source)
+        self.assertIn("JQ=8821", source)
         self.assertNotIn("/JS", source)
         self.assertNotIn("session.post(", source)
 

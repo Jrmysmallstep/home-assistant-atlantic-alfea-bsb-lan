@@ -12,6 +12,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 
+from .bsb_http import async_get_json
 from .const import DOMAIN
 from .regime_api import valid_base_url
 
@@ -63,13 +64,10 @@ async def async_start_heater_polling(hass: HomeAssistant, entry: ConfigEntry):
         async with lock:
             value = None
             try:
-                async with asyncio.timeout(8):
-                    async with session.get(f"{url}/JQ=8821") as response:
-                        response.raise_for_status()
-                        data = await response.json(content_type=None)
+                data = await async_get_json(session, url, "JQ=8821")
                 value = parse_heater_response(data)
             except Exception as err:
-                _LOGGER.warning("Lecture JSON BSB-LAN 8821 impossible : %s", err)
+                _LOGGER.warning("Lecture JSON BSB-LAN 8821 impossible : %r", err)
             if not active:
                 return
             cache[entry.entry_id] = value

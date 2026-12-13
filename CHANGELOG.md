@@ -2,6 +2,7 @@
 
 ## 1.5.29b4 (pré-version) — Correctif « Échec du déchargement »
 
+- Visuel « Photo » retiré : il reste le schéma et la maison 3D.
 - Recharger l'intégration (options, rechargement manuel) ne la laisse plus en
   échec avec toutes les entités indisponibles (bug présent depuis la 1.5.25).
 

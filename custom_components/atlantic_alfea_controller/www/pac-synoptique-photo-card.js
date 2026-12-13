@@ -2567,7 +2567,7 @@ if(!customElements.get(TAG)) customElements.define(TAG,PacSynoptiqueCard);
 /* pac-synoptique-photo-card — synoptique photo Alfea Duo (calques lumineux + flux animés)
  * Généré par build_card.py — ne pas éditer FLOWS à la main (relancer build_flows.py + build_card.py)
  */
-const VERSION = "2.5.9-3d1";
+const VERSION = "2.5.9-3d2";
 const FLOWS = {"width": 2048, "height": 1152, "flows": {"frigo_gaz": {"layer": "frigo", "color": "#c06bff", "d": "M560,822 L727,822 M850,779 L870,779 L870,525 L888,522"}, "frigo_liquide": {"layer": "frigo", "color": "#3ff2ff", "d": "M882,805 L847,805 M728,855 L560,855"}, "c1_depart": {"layer": "c1", "color": "#ff5a2a", "d": "M950,286 L950,270 L1579,270 L1579,613 L1604,613"}, "c1_retour": {"layer": "c1", "color": "#3aa0ff", "d": "M1604,716 L1564,716 L1564,289 L1061,289"}, "c2_depart": {"layer": "c2", "color": "#ff5a2a", "d": "M1062,306 L1331,306 L1331,659 L1440,659 M1387,659 L1387,809 M1433,659 L1433,809"}, "c2_retour": {"layer": "c2", "color": "#3aa0ff", "d": "M1374,809 L1374,706 M1419,809 L1419,706 L1313,706 L1313,324 L1070,324"}}, "pulses": {}, "anchors": {"ext_temp": [370, 625], "pac_depart": [1210, 248], "pac_retour": [1210, 345], "ecs_ballon": [966, 560], "c1_ambiance": [1735, 560], "c2_ambiance": [1700, 840], "compresseur": [305, 905]}};
 // Décor « maison à étage » (layout: etage) : dessin 3D en coupe (tools/generer_decor_3d.py).
 // RDC = circuit 1, étage = circuit 2 ; image 1600 x 1200.
@@ -2885,7 +2885,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
   static getConfigElement() { return document.createElement("pac-synoptique-photo-card-editor"); }
   static getStubConfig(hass) { const device = findPacDevice(hass); return device ? { device } : {}; }
   setConfig(config) {
-    this._config = { ...DEFAULTS, ...config };
+    this._config = { ...DEFAULTS, ...config, layout: "etage" };  // seul décor fourni
     if (isEtage(this._config)) this._config = { ...this._config, image_path: ETAGE.path, outdoor_unit: "simple",
       circuit_1_name: this._config.circuit_1_name || "RDC", circuit_2_name: this._config.circuit_2_name || "Étage" };
     this._e = resolveEntities(this._hass, this._config);
@@ -3714,6 +3714,4 @@ class PacSynoptiquePhotoCard extends HTMLElement {
   }
 }
 if (!customElements.get("pac-synoptique-photo-card")) customElements.define("pac-synoptique-photo-card", PacSynoptiquePhotoCard);
-window.customCards = window.customCards || [];
-window.customCards.push({ type: "pac-synoptique-photo-card", name: "PAC Synoptique Photo", description: "Synoptique photoréaliste Alfea Duo avec calques animés", preview: false, documentationURL: "" });
 console.info(`%c PAC-SYNOPTIQUE-PHOTO %c ${VERSION} `, "background:#ff5a2a;color:#fff", "background:#222;color:#fff");

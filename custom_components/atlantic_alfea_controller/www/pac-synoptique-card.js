@@ -173,10 +173,10 @@ const icon = (name) => {
   return `<svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.therm}</svg>`;
 };
 
-// Visuels dessinés par la carte photo, choisis depuis le menu de cette carte.
-const PHOTO_VERSION = '1.5.29b3';
+// Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
+const PHOTO_VERSION = '1.5.29b4';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
-const VISUALS = ['schema','photo','maison3d'];
+const VISUALS = ['schema','maison3d'];
 
 class PacSynoptiqueCard extends HTMLElement {
   constructor() {
@@ -208,8 +208,10 @@ class PacSynoptiqueCard extends HTMLElement {
     if(config.theme_mode != null && !['auto','light','dark'].includes(config.theme_mode)) {
       throw new Error('theme_mode doit être auto, light ou dark');
     }
+    // « photo » (retiré) : les cartes déjà enregistrées passent sur la maison 3D.
+    if(config.visual === 'photo') config={...config,visual:'maison3d'};
     if(config.visual != null && !VISUALS.includes(config.visual)) {
-      throw new Error('visual doit être schema, photo ou maison3d');
+      throw new Error('visual doit être schema ou maison3d');
     }
     if(this._photo){this._photo=null;this.shadowRoot.innerHTML='';}
     this._config={title:'Atlantic Alféa Extensa Duo',show_diagnostics:true,theme_mode:'auto',layout_orientation:'auto',layout_style:'classic',...config};
@@ -472,8 +474,7 @@ class PacSynoptiqueCard extends HTMLElement {
   _showPhoto(hass){
     if(this._photo){this._photo.hass=hass;return;}
     if(customElements.get(PHOTO_TAG)){
-      const config={type:'custom:'+PHOTO_TAG};
-      if(this._config.visual==='maison3d') config.layout='etage';
+      const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
       for(const key of ['circuit_1_name','circuit_2_name']) if(this._config[key]) config[key]=this._config[key];
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
@@ -487,7 +488,7 @@ class PacSynoptiqueCard extends HTMLElement {
     import('./'+PHOTO_TAG+'.js?v='+PHOTO_VERSION)
       .then(()=>{this._photoLoading=false;if(this._hass) this.hass=this._hass;})
       .catch(error=>{
-        console.warn('PAC Synoptique : visuel photo indisponible',error);
+        console.warn('PAC Synoptique : visuel maison 3D indisponible',error);
         this.shadowRoot.innerHTML='<ha-card><div style="padding:16px">Visuel indisponible : redémarrez Home Assistant puis rechargez la page.</div></ha-card>';
       });
   }
@@ -1430,7 +1431,7 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     const checkedPumps=config.show_pump_badges!==false?' checked':'';
     const selectedLayout=(config.layout_style||'classic');
     const selectedOrientation=['auto','landscape','portrait'].includes(config.layout_orientation)?config.layout_orientation:'auto';
-    const visual=VISUALS.includes(config.visual)?config.visual:'schema';
+    const visual=config.visual==='photo'?'maison3d':VISUALS.includes(config.visual)?config.visual:'schema';
     const option=(value,label)=>`<option value="${value}"${visual===value?' selected':''}>${label}</option>`;
     this.shadowRoot.innerHTML=`
       <style>
@@ -1459,10 +1460,9 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           <label for="pac-visual-choice">Visuel de la carte</label>
           <select id="pac-visual-choice">
             ${option('schema','Schéma — carte actuelle')}
-            ${option('photo','Photo — dessin réaliste')}
             ${option('maison3d','Maison 3D — RDC et étage')}
           </select>
-          <div class="hint">Photo et Maison 3D sont aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
+          <div class="hint">La maison 3D est aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
         </div>
         ${visual!=='schema'?'':`<div class="field">
           <label for="pac-theme-choice">Apparence du synoptique</label>

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.29b3 (pré-version) — Choix du visuel dans le menu
+
+- Carte PAC Synoptique : nouveau réglage « Visuel de la carte » (schéma actuel,
+  photo, maison 3D). Aucune ressource à ajouter à la main.
+
 ## 1.5.29b2 (pré-version) — Nouveau dessin 3D de la maison à étage
 
 - Carte photo, option `layout: etage` : nouveau dessin 3D jour/nuit (RDC = circuit 1,

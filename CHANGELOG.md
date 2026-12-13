@@ -1,14 +1,19 @@
 # Changelog
 
-## 1.5.29b1 (pré-version) — Alerte BSB-LAN et carte photo
+## 1.5.29b2 (pré-version) — Nouveau dessin 3D de la maison à étage
+
+- Carte photo, option `layout: etage` : nouveau dessin 3D jour/nuit (RDC = circuit 1,
+  étage = circuit 2, deux planchers chauffants), PAC extérieure au jardin, module
+  intérieur ouvert, tracés animés en chauffage, rafraîchissement et eau chaude.
+- Cadres d'infos reliés aux entités, position de la vanne 3 voies dans le cadre PAC.
+  Pas d'effets météo sur le fond, seulement pluie, neige et vent animés au jardin.
+
+## 1.5.29b1 (non publiée) — Alerte BSB-LAN et carte photo
 
 - Nouveau capteur « PAC - BSB-LAN hors ligne » : s'active quand au moins 80 %
   des entités BSB-LAN (MQTT) sont indisponibles depuis 2 minutes.
 - Carte optionnelle `pac-synoptique-photo-card`, reprise du fork de fastm3
   (merci à lui). La carte actuelle ne change pas.
-- Carte photo : option `layout: etage` (RDC = circuit 1, étage = circuit 2, deux
-  planchers chauffants, carrelage gris et parquet chevrons, vanne 3 voies, murs blancs, plinthes assorties, un serpentin par niveau).
-
 ## 1.5.28b1 (pré-version) — Fiabilité des lectures BSB-LAN, compatibilité HA 2027.11
 
 - Requêtes HTTP vers BSB-LAN envoyées une par une (file partagée), lectures

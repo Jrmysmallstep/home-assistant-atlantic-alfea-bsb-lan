@@ -2567,24 +2567,27 @@ if(!customElements.get(TAG)) customElements.define(TAG,PacSynoptiqueCard);
 /* pac-synoptique-photo-card — synoptique photo Alfea Duo (calques lumineux + flux animés)
  * Généré par build_card.py — ne pas éditer FLOWS à la main (relancer build_flows.py + build_card.py)
  */
-const VERSION = "2.5.9-etage4";
+const VERSION = "2.5.9-3d1";
 const FLOWS = {"width": 2048, "height": 1152, "flows": {"frigo_gaz": {"layer": "frigo", "color": "#c06bff", "d": "M560,822 L727,822 M850,779 L870,779 L870,525 L888,522"}, "frigo_liquide": {"layer": "frigo", "color": "#3ff2ff", "d": "M882,805 L847,805 M728,855 L560,855"}, "c1_depart": {"layer": "c1", "color": "#ff5a2a", "d": "M950,286 L950,270 L1579,270 L1579,613 L1604,613"}, "c1_retour": {"layer": "c1", "color": "#3aa0ff", "d": "M1604,716 L1564,716 L1564,289 L1061,289"}, "c2_depart": {"layer": "c2", "color": "#ff5a2a", "d": "M1062,306 L1331,306 L1331,659 L1440,659 M1387,659 L1387,809 M1433,659 L1433,809"}, "c2_retour": {"layer": "c2", "color": "#3aa0ff", "d": "M1374,809 L1374,706 M1419,809 L1419,706 L1313,706 L1313,324 L1070,324"}}, "pulses": {}, "anchors": {"ext_temp": [370, 625], "pac_depart": [1210, 248], "pac_retour": [1210, 345], "ecs_ballon": [966, 560], "c1_ambiance": [1735, 560], "c2_ambiance": [1700, 840], "compresseur": [305, 905]}};
-// Décor « maison à étage » (layout: etage) : deux planchers chauffants, RDC = circuit 1, étage = circuit 2.
-// Le dessin d'origine est descendu de dy pixels ; le viewBox des SVG est décalé d'autant.
-const ETAGE = { height: 1515, dy: 700, outdoor: "0,0 560,0 560,95 700,235 700,1515 0,1515", path: "/alfea-synoptique/pac_synoptique_etage/",
+// Décor « maison à étage » (layout: etage) : dessin 3D en coupe (tools/generer_decor_3d.py).
+// RDC = circuit 1, étage = circuit 2 ; image 1600 x 1200.
+const ETAGE = { width: 1600, height: 1200, path: "/alfea-synoptique/pac_synoptique_3d/",
+  outdoor: "0,0 450,0 450,135 577,140 577,1200 0,1200",
+  fan: [300, 917, 59],
+  pumps: { pompe_primaire: [871, 736, 14], pompe_c2: [871, 774, 14] },
   flows: [
-    ["frigo", "#c06bff", "M540,525 L850,525 L850,320 L882,320"],
-    ["frigo", "#3ff2ff", "M882,505 L866,505 L866,558 L540,558"],
-    ["c1", "#ff5a2a", "M1016,447 L1425,447 L1425,613 L1458,613"],
-    ["c1", "#3aa0ff", "M1458,624 L1401,624 L1401,469 L1016,469"],
-    ["c1", "#ff5a2a", "M1455,613 L1792,613 L1802,614 L1807,616 L1812,618 L1817,620 L1964,709 L1972,715 L1977,719 L1970,725 L1482,725 L1475,724 L1469,722 L1465,719 L1462,709 L1462,644 L1464,638 L1471,635 L1785,635 L1797,637 L1807,641 L1813,644 L1854,672 L1859,676 L1862,682 L1854,684 L1525,684 L1517,682 L1512,678 L1511,672 L1514,668 L1521,667 L1533,667"],
-    ["c1", "#3aa0ff", "M1533,667 L1808,667 L1815,665 L1809,657 L1804,654 L1799,651 L1794,649 L1788,648 L1499,648 L1490,650 L1485,654 L1488,689 L1492,698 L1496,701 L1508,703 L1908,703 L1914,702 L1912,694 L1905,689 L1815,631 L1810,629 L1805,626 L1794,624 L1455,624"],
-    ["c2", "#ff5a2a", "M955,182 L955,-253 L1425,-253 L1425,-87 L1458,-87"],
-    ["c2", "#3aa0ff", "M1458,-76 L1401,-76 L1401,-231 L985,-231 L985,182"],
-    ["c2", "#ff5a2a", "M1455,-87 L1792,-87 L1802,-86 L1807,-84 L1812,-82 L1817,-80 L1964,9 L1972,15 L1977,19 L1970,25 L1482,25 L1475,24 L1469,22 L1465,19 L1462,9 L1462,-56 L1464,-62 L1471,-65 L1785,-65 L1797,-63 L1807,-59 L1813,-56 L1854,-28 L1859,-24 L1862,-18 L1854,-16 L1525,-16 L1517,-18 L1512,-22 L1511,-28 L1514,-32 L1521,-33 L1533,-33"],
-    ["c2", "#3aa0ff", "M1533,-33 L1808,-33 L1815,-35 L1809,-43 L1804,-46 L1799,-49 L1794,-51 L1788,-52 L1499,-52 L1490,-50 L1485,-46 L1488,-11 L1492,-2 L1496,1 L1508,3 L1908,3 L1914,2 L1912,-6 L1905,-11 L1815,-69 L1810,-71 L1805,-74 L1794,-76 L1455,-76"],
+    ["frigo", "fg", "M438,908 L684,908 L690,907 L694,906 L698,875 L698,870 L698,865 L698,739 L699,734 L702,731 L707,730 L716,730"],
+    ["frigo", "fl", "M716,778 L712,778 L710,888 L710,894 L710,899 L707,932 L704,934 L699,935 L438,935"],
+    ["module", "prim", "M746,787 L746,803 L778,816 L803,816"],
+    ["ecs_serpentin", "ecs", "M803,816 L803,844 L832,857 L847,862 L843,867 L838,869 L832,871 L825,873 L816,874 L807,874 L798,875 L790,874 L782,873 L776,872 L772,871 L769,869 L772,864 L777,862 L783,861 L790,860 L798,860 L807,860 L816,860 L824,862 L832,863 L838,865 L843,867 L846,870 L846,875 L843,877 L838,880 L832,882 L825,883 L816,884 L807,885 L798,885 L790,884 L782,884 L776,882 L772,881 L769,879 L772,874 L777,872 L783,871 L790,870 L798,870 L807,870 L816,870 L824,872 L832,873 L838,875 L843,877 L846,880 L846,885 L843,887 L838,890 L832,892 L825,893 L816,894 L807,895 L798,895 L790,895 L782,894 L776,893 L772,891 L769,889 L772,884 L777,882 L783,881 L790,880 L798,880 L807,880 L816,880 L824,882 L832,883 L838,885 L843,887 L846,890 L846,895 L843,898 L838,900 L832,902 L825,904 L816,905 L807,905 L798,905 L790,905 L782,904 L776,903 L772,901 L769,899 L772,894 L777,892 L783,891 L790,890 L798,890 L807,890 L816,891 L824,892 L832,893 L838,895 L843,897 L846,900 L846,905 L843,908 L838,910 L832,912 L825,914 L816,915 L807,916 L798,916 L790,915 L782,914 L776,913 L772,911 L769,910 L772,904 L777,902 L783,901 L790,900 L798,900 L807,900 L816,901 L824,902 L832,903 L838,905 L843,908 L846,910 L846,915 L843,918 L838,920 L832,922 L825,924 L816,925 L807,926 L798,926 L790,925 L782,924 L776,923 L772,922 L769,920 L769,916 L772,914 L777,912 L783,911 L790,910 L798,910 L807,910 L816,911 L824,912 L832,913 L838,915 L843,918 L846,920 L846,926 L843,928 L838,930 L832,932 L825,934 L816,935 L807,936 L798,936 L790,936 L782,935 L776,933 L772,932 L769,930 L769,926 L772,924 L777,922 L783,921 L790,920 L798,920 L807,920 L816,921 L824,922 L832,923 L838,925 L843,928 L846,930 L847,933"],
+    ["dist", "go", "M828,816 L870,812 L870,734 L870,724 L870,698 L887,697"],
+    ["c1", "go", "M900,896 L913,894 L916,893 L920,892 L924,892 L928,892 L932,892 L936,891 L1096,891 L1100,892 L1103,893 L1106,895 L1107,897 L1108,900 L1109,904 L1109,927 L1109,931 L1109,938 L1110,943 L1122,983 L1122,987 L1123,992 L1123,999 L1124,1006 L1128,1010 L1135,1011 L1191,1011 L1496,1011 L1556,1105 L1225,1105 L1199,1035 L1450,1035 L1475,1078 L1279,1078 L1271,1060 L1365,1060 L1372,1072"],
+    ["c1", "back", "M1372,1072 L1308,1072 L1305,1065 L1436,1065 L1426,1047 L1235,1047 L1252,1092 L1515,1092 L1473,1023 L1195,1023 L1111,1023 L1104,1021 L1101,1018 L1099,1011 L1099,1004 L1099,998 L1098,995 L1084,945 L1083,941 L1083,935 L1083,927 L1082,923 L1081,920 L1080,918 L1077,916 L1074,915 L1070,914 L930,914 L922,915 L918,915 L912,916 L900,920"],
+    ["c2", "go", "M836,671 L836,654 L836,648 L836,641 L836,632 L836,466 L836,462 L837,459 L839,457 L842,455 L845,454 L849,454 L1096,454 L1100,454 L1103,455 L1106,457 L1107,459 L1108,462 L1109,466 L1109,489 L1109,493 L1109,500 L1110,504 L1122,527 L1123,532 L1123,537 L1123,544 L1126,550 L1131,552 L1191,553 L1496,553 L1556,607 L1225,607 L1199,566 L1450,566 L1475,592 L1279,592 L1271,581 L1365,581 L1372,588"],
+    ["c2", "back", "M1372,588 L1308,588 L1305,584 L1436,584 L1426,574 L1235,574 L1252,599 L1515,599 L1473,559 L1195,559 L1111,559 L1104,558 L1101,554 L1100,551 L1099,544 L1099,538 L1098,534 L1084,505 L1083,500 L1083,493 L1083,489 L1082,486 L1081,482 L1080,480 L1077,478 L1074,477 L1070,476 L872,476 L868,477 L865,478 L862,480 L860,482 L859,486 L859,489 L859,632 L859,637 L859,644 L859,651 L860,671"],
   ],
-  positions: { pac: [1.5, 3, 19], ecs: [1.5, 25, 19], ext: [1.5, 47, 19], c2: [76, 14, 20], c1: [76, 55, 20] } };
+  // [x%, y%, largeur%, "b" = y mesuré depuis le bas]
+  positions: { pac: [59, 25, 19, "b"], ecs: [45, 1.5, 17, "b"], ext: [12, 33.8, 17, "b"], c1: [80, 21.2, 18.5, "b"], c2: [80, 58.6, 18.5, "b"] } };
 const isEtage = (c) => c.layout === "etage";
 const DEFAULT_ENTITIES = {};  // tout est résolu depuis l'appareil PAC (ou surchargé par config.entities)
 // ---------- résolution des entités depuis l'appareil PAC (intégration atlantic_alfea_controller) ----------
@@ -3029,6 +3032,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     return { s, cond, info, attrs: a, wind: isNaN(wind) ? null : wind, variant, fx, windy };
   }
   _img(name, variant) {
+    if (isEtage(this._config)) return `${this._config.image_path}${this._imgSet()}.jpg?v=${VERSION}`;
     const set = this._imgSet(), dbl = this._config.outdoor_unit === "double";
     let dir = name === "base" && variant ? `${set}_${variant}` : set;
     if (dbl && name === "base") dir += "_double";
@@ -3036,7 +3040,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     if (name === "calque_frigo" && this._L && !this._L.ecs) file = "calque_frigo_sans_ecs";
     return `${this._config.image_path}${dir}/${file}.webp?v=${VERSION}`;
   }
-  _fans() { return this._config.outdoor_unit === "double" ? FANS_DOUBLE : [FAN]; }
+  _fans() { return isEtage(this._config) ? [ETAGE.fan] : this._config.outdoor_unit === "double" ? FANS_DOUBLE : [FAN]; }
   // rustines de l'installation (intérieur : même image en groupe simple ou double)
   _patch(name, variant) {
     const set = this._imgSet(), dir = variant ? `${set}_${variant}` : set;
@@ -3137,14 +3141,14 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     const c = this._config, wx0 = this._wx();
     const L = this._L || layoutFor(c, this._hass, this._e), cn = (z) => (z === "c2" ? 2 : 1);
     this._namesSig = this._sig();
-    const etage = isEtage(c), H = etage ? ETAGE.height : FLOWS.height, dy = etage ? ETAGE.dy : 0;
-    const box = `0 ${-dy} ${FLOWS.width} ${H}`;
+    const etage = isEtage(c), W = etage ? ETAGE.width : FLOWS.width, H = etage ? ETAGE.height : FLOWS.height;
+    const box = `0 0 ${W} ${H}`;
     this._imgSig = this._fxSig = null;
     const root = this.shadowRoot || this.attachShadow({ mode: "open" });
-    const flows = Object.entries(FLOWS.flows).filter(([, f]) => !(etage && /^(c[12]|frigo)$/.test(f.layer))).map(([k, f]) =>
-      `<path class="flow" data-layer="${f.layer}" data-flow="${k}" d="${(this._L && !this._L.ecs && FLOWS_SANS_ECS[k]) || f.d}" style="--c:${f.color}"/>`).join("")
-      + (etage ? ETAGE.flows.map(([layer, color, d]) => `<path class="flow" data-layer="${layer}" d="${d}" style="--c:${color}"/>`).join("") : "")
-      + (etage ? `<text id="v3v_txt" x="1035" y="305" style="font:700 30px sans-serif;fill:#fff;paint-order:stroke;stroke:#10141c;stroke-width:8px"></text>` : "");
+    const flows = etage
+      ? ETAGE.flows.map(([layer, kind, d]) => `<path class="flow tube ${kind}" data-layer="${layer}" d="${d}"/><path class="flow dots ${kind}" data-layer="${layer}" d="${d}"/>`).join("")
+      : Object.entries(FLOWS.flows).map(([k, f]) =>
+        `<path class="flow" data-layer="${f.layer}" data-flow="${k}" d="${(this._L && !this._L.ecs && FLOWS_SANS_ECS[k]) || f.d}" style="--c:${f.color}"/>`).join("");
     // effet chaleur au-dessus du radiateur C1 : air qui ondule (distorsion) + voile chaud + effluves
     // qui montent ; intensité selon la température de départ (--hk, réglée dans _update)
     const [rx0, ry0, rx1, ry1] = RADIATOR, hz = 330, rw = rx1 - rx0, HR = rng(31);
@@ -3177,8 +3181,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
       </defs>
       ${fanParts.map((p) => p.body).join("")}
       <g id="wind" opacity="0" filter="url(#windBlur)">${fanParts.map((p) => p.winds).join("")}</g>`;
-    // maison à étage : le jardin est remonté de 297 px, le module intérieur réduit à 60 %
-    const fan = etage ? `<g transform="translate(0 -297)">${fanSvg}</g>` : fanSvg;
+    const fan = fanSvg;
     const heat = `<defs>
         <filter id="haze" x="${rx0 - 50}" y="${ry0 - hz}" width="${rw + 100}" height="${hz + 10}" filterUnits="userSpaceOnUse">
           <feTurbulence type="fractalNoise" baseFrequency="0.012 0.05" numOctaves="2" seed="7" result="n">
@@ -3211,7 +3214,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
         <radialGradient id="fwispGrad"><stop offset="0" stop-color="#ff9a50" stop-opacity=".9"/><stop offset=".6" stop-color="#ffc290" stop-opacity=".25"/><stop offset="1" stop-color="#ffd0a8" stop-opacity="0"/></radialGradient>
         <filter id="fwispBlur" x="-60%" y="-80%" width="220%" height="260%"><feGaussianBlur stdDeviation="9"/></filter>
       </defs>
-      ${(etage ? [["c1", -297], ["c2", -997]] : [["c2", 0]]).map(([layer, shift]) => `<g transform="translate(0 ${shift})"><g class="fheat" data-layer="${layer}">
+      ${[["c2", 0]].map(([layer, shift]) => `<g transform="translate(0 ${shift})"><g class="fheat" data-layer="${layer}">
         <rect class="fveil" x="${fx0}" y="${fy0}" width="${fw}" height="${fh}" fill="url(#fveilGrad)"/>
         ${wisps}
       </g></g>`).join("")}`;
@@ -3250,6 +3253,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
       </g>`;
     // position des panneaux [x%, y%, largeur%] sur l'image, surchargeable par config.positions
     const P_ = { ext: c.outdoor_unit === "double" ? EXT_DOUBLE_POS : [3, 32, 16], pac: [29.8, 26, 12.6], c1: [79.5, 12.5, 16], ecs: [52.6, 49, 12.8], c2: [51, 74.5, 15], ...(etage ? ETAGE.positions : {}), ...(c.positions || {}) };
+    const place = ([x, y, w, from]) => `--x:${x}%;--w:${w}%;` + (from === "b" ? `top:auto;bottom:${y}%` : `--y:${y}%`);
     root.innerHTML = `
 <style>
   :host { display:block; --glass: rgba(14,18,26,.62); --line: rgba(255,255,255,.12); --txt:#f3f5f8; --mut:#9aa4b2;
@@ -3267,7 +3271,14 @@ class PacSynoptiquePhotoCard extends HTMLElement {
   .offline small { display:block; font-weight:400; opacity:.85; } .pill.hot { color:#ffb08a; border-color:rgba(255,90,42,.5); }
   .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
   .stage { position:relative; container-type:inline-size; background:#000; }
-  .pic { position:relative; aspect-ratio:${FLOWS.width}/${H}; }
+  .pic { position:relative; aspect-ratio:${W}/${H}; }
+  .flow.tube { stroke-width:7; stroke-dasharray:none; animation:none; }
+  .flow.tube.on { opacity:.85; }
+  .flow.dots { stroke:#fff; stroke-width:4; filter:none; }
+  .go, .prim { --c:#ff4a26; } .back { --c:#2f8dff; } .fg { --c:#c46bff; } .fl { --c:#32dcef; } .ecs { --c:#ff7a1f; }
+  .cool .go, .cool .prim { --c:#1f7bff; } .cool .back { --c:#63e0e8; } .cool .fg { --c:#32dcef; } .cool .fl { --c:#c46bff; }
+  .cool .fg.dots, .cool .fl.dots { animation-direction:reverse; }
+  .dhw .prim { --c:#ff7a1f; } .dhw .fg { --c:#c46bff; } .dhw .fl { --c:#32dcef; } .dhw .fg.dots, .dhw .fl.dots { animation-direction:normal; }
   .pic img { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; pointer-events:none; }
   .layer { mix-blend-mode:plus-lighter; opacity:0; transition:opacity 1.2s ease; }
   .layer.on { opacity:1; }
@@ -3410,42 +3421,45 @@ class PacSynoptiquePhotoCard extends HTMLElement {
    <div class="offline" id="offline" hidden></div>
    <div class="pic">
     <img id="baseImg" src="${this._img("base", wx0.variant)}" alt="">
+    ${etage ? `<svg class="fx" viewBox="${box}" preserveAspectRatio="none">${flows}${fan}
+      ${Object.entries(ETAGE.pumps).map(([k, [px, py, pr]]) => `<g class="pump" data-layer="${k}"><circle class="pring" cx="${px}" cy="${py}" r="${pr}"/><circle class="prot" cx="${px}" cy="${py}" r="${pr - 6}"/></g>`).join("")}</svg>` : `
     ${Object.entries(PATCHES).filter(([n]) => !etage && this._patchOn(n)).map(([n, [px, py, pw, ph]]) =>
       `<img class="patch" data-patch="${n}" alt="" src="${this._patch(n, wx0.variant)}" style="left:${(px / FLOWS.width * 100).toFixed(3)}%;top:${(py / FLOWS.height * 100).toFixed(3)}%;width:${(pw / FLOWS.width * 100).toFixed(3)}%;height:${(ph / FLOWS.height * 100).toFixed(3)}%">`).join("")}
     ${LAYERS.map((l) => `<img class="layer ${l}" data-layer="${l}" src="${this._img("calque_" + l)}" alt="">`).join("")}
     <svg class="fx" viewBox="${box}" preserveAspectRatio="none">${fan}${etage ? "" : heat}${floorHeat}${flows}</svg>
-    ${logoFor(c) ? (() => { const lg = logoFor(c), [lx, ly, lw] = lg.box;  // image HTML : haut calé, hauteur selon le format du logo
+    ${!etage && logoFor(c) ? (() => { const lg = logoFor(c), [lx, ly, lw] = lg.box;  // image HTML : haut calé, hauteur selon le format du logo
       return `<img class="logo" alt="" src="${String(lg.url).replace(/"/g, "&quot;")}" style="left:${(lx / FLOWS.width * 100).toFixed(3)}%;top:${((ly + dy) / H * 100).toFixed(3)}%;width:${(lw / FLOWS.width * 100).toFixed(3)}%">`; })() : ""}
-    ${L.ecs ? `<svg class="fx tankfx" viewBox="${box}" preserveAspectRatio="none">${etage ? `<g transform="translate(880 547) scale(0.75 0.66) translate(-880 -844)">${tank}</g>` : tank}</svg>` : ""}
-    <svg class="fx wxfx" id="wxfx" viewBox="0 0 ${FLOWS.width} ${H}" preserveAspectRatio="none"></svg>
+    ${L.ecs ? `<svg class="fx tankfx" viewBox="${box}" preserveAspectRatio="none">${tank}</svg>` : ""}`}
+    <svg class="fx wxfx" id="wxfx" viewBox="${box}" preserveAspectRatio="none"></svg>
     <div class="wx" id="wx" hidden><ha-icon id="wx_i"></ha-icon><div><b id="wx_t"></b><span id="wx_l"></span><small id="wx_d"></small></div></div>
    </div>
    <div class="ov">
-    <div class="card" id="k_ext" data-more="comp" style="--x:${P_.ext[0]}%;--y:${P_.ext[1]}%;--w:${P_.ext[2]}%;--accent:#5fd0ff">
+    <div class="card" id="k_ext" data-more="comp" style="${place(P_.ext)};--accent:#5fd0ff">
       <h3><i></i>Unité extérieure</h3>
       <div class="big" id="u_ext"></div>
       <div class="row"><span class="k">Compresseur</span><span class="v" id="u_comp"></span></div>
       <div class="row"><span class="k">Modulation</span><span class="v" id="u_mod"></span></div>
       <div class="chips" id="u_chips"></div></div>
-    <div class="card" id="k_pac" data-more="pac_etat" style="--x:${P_.pac[0]}%;--y:${P_.pac[1]}%;--w:${P_.pac[2]}%;--accent:#ff8a4c">
+    <div class="card" id="k_pac" data-more="pac_etat" style="${place(P_.pac)};--accent:#ff8a4c">
       <h3><i></i>PAC · Échangeurs</h3>
       <div class="pair"><div><small>Départ</small><b class="h" id="x_dep"></b></div><div><small>Retour</small><b class="c" id="x_ret"></b></div></div>
       <div class="row"><span class="k">Consigne départ</span><span class="v" id="x_cons"></span></div>
       <div class="row"><span class="k">ΔT</span><span class="v" id="x_dt"></span></div>
+      ${etage ? `<div class="row"><span class="k">Vanne 3 voies</span><span class="v" id="x_v3v"></span></div>` : ""}
       <div class="row" id="x_pwr"><span class="k">Puissance élec.</span><span class="v" id="x_pw"></span></div>
       <div class="row" id="x_enr"><span class="k" id="x_enk">Énergie du jour</span><span class="v" id="x_en"></span></div>
       <div class="chips" id="x_chips"></div></div>
-    <div class="card" id="k_c1" data-more="${L.rad || "c1"}_climate" style="--x:${P_.c1[0]}%;--y:${P_.c1[1]}%;--w:${P_.c1[2]}%;--accent:#ff5a2a${L.rad ? "" : ";display:none"}">
+    <div class="card" id="k_c1" data-more="${L.rad || "c1"}_climate" style="${place(P_.c1)};--accent:#ff5a2a${L.rad ? "" : ";display:none"}">
       <h3><i></i>Circuit ${cn(L.rad)} · <span>${this._cname(cn(L.rad))}</span></h3>
       <div class="pair"><div><small>Ambiance</small><b id="c1_t"></b></div><div><small>Consigne</small><b id="c1_c"></b></div></div>
       <div class="row" id="c1_fr"><span class="k" id="c1_fk">Départ circuit</span><span class="v h" id="c1_f"></span></div>
       <div class="chips" id="c1_chips"></div></div>
-    <div class="card" id="k_c2" data-more="${L.floor || "c2"}_climate" style="--x:${P_.c2[0]}%;--y:${P_.c2[1]}%;--w:${P_.c2[2]}%;--accent:#ff5a2a${L.floor ? "" : ";display:none"}">
+    <div class="card" id="k_c2" data-more="${L.floor || "c2"}_climate" style="${place(P_.c2)};--accent:#ff5a2a${L.floor ? "" : ";display:none"}">
       <h3><i></i>Circuit ${cn(L.floor || "c2")} · <span>${this._cname(cn(L.floor || "c2"))}</span></h3>
       <div class="pair"><div><small>Ambiance</small><b id="c2_t"></b></div><div><small>Consigne</small><b id="c2_c"></b></div></div>
       <div class="row" id="c2_fr"><span class="k" id="c2_fk">Départ circuit</span><span class="v h" id="c2_f"></span></div>
       <div class="chips" id="c2_chips"></div></div>
-    <div class="card" id="k_ecs" data-more="ecs_heater" style="--x:${P_.ecs[0]}%;--y:${P_.ecs[1]}%;--w:${P_.ecs[2]}%;--accent:#ffb347${L.ecs ? "" : ";display:none"}">
+    <div class="card" id="k_ecs" data-more="ecs_heater" style="${place(P_.ecs)};--accent:#ffb347${L.ecs ? "" : ";display:none"}">
       <h3><i></i>ECS · Ballon</h3>
       <div class="big" id="e_t"></div>
       <div class="row"><span class="k">Confort</span><span class="v" id="e_conf"></span></div>
@@ -3560,8 +3574,12 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     const comp = this._on("comp");
     const v3v = (this._v("v3v") || "").toLowerCase();
     const ecsMode = /ecs|eau|sanit|dhw/.test(v3v) || this._on("ecs_pump");
-    const v3vText = r.getElementById("v3v_txt");
-    if (v3vText) v3vText.textContent = `V3V · ${ecsMode ? "ECS" : "Chauffage"}`;
+    const cooling = [this._v("c1_climate"), this._v("c2_climate")].includes("cool");
+    const pic = r.querySelector(".pic");
+    pic?.classList.toggle("cool", cooling && !ecsMode);
+    pic?.classList.toggle("dhw", ecsMode);
+    const v3vRow = r.getElementById("x_v3v");
+    if (v3vRow) v3vRow.textContent = ecsMode ? "Ballon ECS" : cooling ? "Froid" : "Chauffage";
     const defrost = this._on("degivrage") || f.defrost;
     // C1 = circuit direct : son « circulateur » est souvent un relais partagé (QX1) qui suit aussi la
     // charge ECS. Il ne compte que si le circuit est en service et que la V3V n'est pas sur l'ECS.
@@ -3590,6 +3608,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     if (!L.floor) st.c2 = false;
     if (!L.ecs) st.ecs_serpentin = st.ecs_resistance = false;
     if (L.e2 === "aucun") st.pompe_c2 = false;
+    st.dist = st.c1 || st.c2;
     st.ecs_eau = st.ecs_serpentin || st.ecs_resistance;  // l'eau chauffe par le serpentin (PAC) ou par l'appoint
     const tB = parseFloat(this._v("ecs_temp"));
     r.querySelector(".water")?.style.setProperty("--wheat", isNaN(tB) ? ".85" : Math.max(0.45, Math.min(1, (tB - 20) / 35)).toFixed(2));
@@ -3617,9 +3636,11 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     // entête
     const inst = this._v("installation"); const ps = $("p_status");
     const off = this._offline();
-    ps.className = "pill " + (off ? "err" : inst === "OK" ? "ok" : "warn");
+    // sans capteur « état installation », on affiche l'état général de la PAC
+    const general = inst === undefined ? this._v("pac_etat") : undefined;
+    ps.className = "pill " + (off ? "err" : inst === "OK" || general ? "ok" : "warn");
     ps.lastElementChild.textContent = off ? `BSB-LAN hors ligne${off.since ? " depuis " + off.since : ""}`
-      : inst === "OK" ? "Fonctionnement normal" : (inst || "État inconnu");
+      : inst === "OK" ? "Fonctionnement normal" : (inst || general || "État inconnu");
     const ob = $("offline");
     if (ob) {
       ob.hidden = !off;
@@ -3645,7 +3666,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     $("x_dep").textContent = this._num("depart"); $("x_ret").textContent = this._num("retour");
     $("x_cons").textContent = this._num("depart_cible");
     $("x_dt").textContent = isNaN(dep) || isNaN(ret) ? "—" : `${(dep - ret).toLocaleString("fr-FR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} °C`;
-    const prim = this._v("c1_pump") === undefined ? "" : `<span class="chip ${this._on("c1_pump") ? "on" : ""}" title="Relais QX1 : circuit direct C1 ou charge ECS selon la V3V">Pompe primaire ${this._on("c1_pump") ? "ON" : "OFF"}${this._on("c1_pump") ? (ecsMode ? " · ECS" : OVERRUN.test(this._v("pac_etat") || "") || c1Overrun ? " · post-circulation" : " · chauffage") : ""}</span>`;
+    const prim = this._v("c1_pump") === undefined ? "" : `<span class="chip ${this._on("c1_pump") ? "on" : ""}" title="Relais QX1 : circuit direct C1 ou charge ECS selon la V3V">Pompe primaire ${this._on("c1_pump") ? "ON" : "OFF"}${this._on("c1_pump") ? (ecsMode ? " · ECS" : OVERRUN.test(this._v("pac_etat") || "") || c1Overrun ? " · post-circulation" : (pic?.classList.contains("cool") ? " · rafraîchissement" : " · chauffage")) : ""}</span>`;
     $("x_chips").innerHTML = `<span class="chip ${/chauff/i.test(this._v("mode") || "") ? "hot" : ""}">${this._v("mode") || "—"}</span><span class="chip">${this._v("pac_etat") || "—"}</span>${prim}`;
     $("x_pw").textContent = isNaN(pw) ? "—" : `${Math.round(pw).toLocaleString("fr-FR")} W`;
     // sans compteur (carte ou options de l'intégration) : lignes masquées plutôt que « — »
@@ -3669,7 +3690,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
         : pumpActive ? `<span class="chip on">Circulateur en marche</span>`
         : pumpRaw ? `<span class="chip" title="Pompe primaire active mais circuit ${ecsMode ? "court-circuité par la charge ECS" : "à l'arrêt"}">Pompe primaire${ecsMode ? " (charge ECS)" : ""}</span>`
         : `<span class="chip">Circulateur arrêté</span>`;
-      $(`${z}_chips`).innerHTML = `<span class="chip ${cl === "heat" ? "hot" : ""}">${cl === "heat" ? "Chauffe" : cl === "off" ? "OFF" : (cl || "—")}</span>` +
+      $(`${z}_chips`).innerHTML = `<span class="chip ${cl === "heat" ? "hot" : ""}">${cl === "heat" ? "Chauffe" : cl === "cool" ? "Rafraîchit" : cl === "off" ? "OFF" : (cl || "—")}</span>` +
         `<span class="chip">${this._v(`${n}_etat`) || "—"}</span>` +
         (n === "c1" ? "" : pumpChip);  // C1 : la pompe primaire (QX1) est affichée dans le panneau PAC, l'état du circuit suffit ici
     }

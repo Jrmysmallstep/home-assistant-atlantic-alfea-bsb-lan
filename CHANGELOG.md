@@ -7,7 +7,7 @@
 - Carte optionnelle `pac-synoptique-photo-card`, reprise du fork de fastm3
   (merci à lui). La carte actuelle ne change pas.
 - Carte photo : option `layout: etage` (RDC = circuit 1, étage = circuit 2, deux
-  planchers chauffants, carrelage gris et parquet chevrons, vanne 3 voies).
+  planchers chauffants, carrelage gris et parquet chevrons, vanne 3 voies, murs blancs, plinthes assorties, un serpentin par niveau).
 
 ## 1.5.28b1 (pré-version) — Fiabilité des lectures BSB-LAN, compatibilité HA 2027.11
 

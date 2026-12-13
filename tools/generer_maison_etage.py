@@ -71,7 +71,7 @@ def lay(img, texture, gain, floor=FLOOR):
     new = np.clip(warped.astype(np.float32) * light[..., None] * gain, 0, 255)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     pipes = cv2.dilate(((hsv[..., 1] > 170) & (hsv[..., 2] > 60)).astype(np.uint8), np.ones((3, 3), np.uint8))
-    pipes[820:] = 0
+    pipes[:] = 0                                     # plus de piquage au sol à préserver
     a = (mask.astype(np.float32) / 255 * (1 - pipes))[..., None]
     return (img * (1 - a) + new * a).astype(np.uint8)
 
@@ -119,9 +119,9 @@ def clean_room(img):
     return cv2.inpaint(out, stub, 7, cv2.INPAINT_TELEA)
 
 
-def pipe(img, pts, colour):
+def pipe(img, pts, colour, scale=1.0):
     pts = np.array(pts, np.int32)
-    for width, k, off in ((9, .45, 0), (6, 1.0, 0), (1, 1.7, -1)):
+    for width, k, off in ((int(9 * scale), .45, 0), (max(2, int(6 * scale)), 1.0, 0), (1, 1.7, -1)):
         c = tuple(int(min(255, v * k)) for v in colour)
         cv2.polylines(img, [pts + (off, off)], False, c, width, cv2.LINE_AA)
 
@@ -162,8 +162,125 @@ def valve(img, cx, cy):
 
 
 RED, BLUE = (36, 46, 170), (150, 92, 30)          # BGR
-UP_RED = [(1038, 986), (1038, 292), (1331, 292), (1331, 356)]
-UP_BLUE = [(1012, 986), (1012, 314), (1312, 314), (1312, 404)]
+# Une ligne départ / retour par niveau (RDC : pixels d'origine ; étage : pixels de l'image finale).
+RDC_RED = [(1058, 560), (1425, 560), (1425, 815)]
+RDC_BLUE = [(1058, 584), (1401, 584), (1401, 815)]
+UP_RED = [(1038, 986), (1038, 262), (1425, 262), (1425, 515)]
+UP_BLUE = [(1012, 986), (1012, 286), (1401, 286), (1401, 515)]
+
+# Isolant du plancher chauffant (dessus) et repère en perspective du serpentin.
+MAT = [(1447, 897), (1786, 893), (1802, 902), (1825, 902), (1877, 922), (1907, 935), (1932, 955),
+       (1962, 952), (2048, 995), (2048, 1035), (1435, 1035), (1394, 945), (1405, 945), (1405, 920), (1447, 918)]
+PLANE_W, PLANE_H = 1000, 400
+PLANE = cv2.getPerspectiveTransform(
+    np.float32([(0, 0), (PLANE_W, 0), (PLANE_W, PLANE_H), (0, PLANE_H)]),
+    np.float32([(1462, 910), (1805, 910), (1990, 1022), (1462, 1022)]))
+
+
+def to_image(points):
+    return cv2.perspectiveTransform(np.float32(points)[None], PLANE)[0]
+
+
+def rounded(points, radius=38, steps=6):
+    points = [q for i, q in enumerate(points) if i == 0 or tuple(q) != tuple(points[i - 1])]
+    out = [np.float32(points[0])]
+    for prev, cur, nxt in zip(points, points[1:], points[2:]):
+        cur = np.float32(cur)
+        a, b = np.float32(prev) - cur, np.float32(nxt) - cur
+        r = min(radius, np.linalg.norm(a) / 2, np.linalg.norm(b) / 2)
+        p0, p1 = cur + a / np.linalg.norm(a) * r, cur + b / np.linalg.norm(b) * r
+        for t in np.linspace(0, 1, steps):
+            out.append((1 - t) ** 2 * p0 + 2 * (1 - t) * t * cur + t ** 2 * p1)
+    out.append(np.float32(points[-1]))
+    return out
+
+
+def spiral(d=36, rings=3):
+    """Un seul serpentin en escargot : départ et retour parallèles, reliés au centre."""
+    p, red, blue = 2 * d, [(-20, 0)], [(-20, d)]
+    for k in range(rings):
+        for path, o, inset in ((red, 0, k * p), (blue, d, k * p)):
+            lo = inset + o
+            path += [(PLANE_W - lo, lo), (PLANE_W - lo, PLANE_H - lo), (lo, PLANE_H - lo)]
+            path.append((lo, lo + p))
+    red, blue = red[:-1], blue[:-1]
+    red.append((blue[-1][0] - d, red[-1][1]))
+    red.append((red[-1][0], blue[-1][1]))
+    red.append(blue[-1])
+    return to_image(rounded(red)), to_image(rounded(blue))
+
+
+def single_coil(img):
+    """Remplace les deux serpentins par un seul sur tout l'isolant."""
+    mask = np.zeros(img.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [np.array(MAT, np.int32)], 255, cv2.LINE_AA)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    blue = (mask > 0) & (hsv[..., 0] > 95) & (hsv[..., 0] < 125) & (hsv[..., 1] > 80)
+    rows = np.zeros((H, 3), np.float32)
+    for y in range(890, 1040):
+        pixels = img[y][blue[y]]
+        rows[y] = np.median(pixels, axis=0) if len(pixels) else rows[y - 1]
+    rows[890:1040] = cv2.GaussianBlur(rows[890:1040][:, None], (1, 31), 0)[:, 0]
+    rng = np.random.default_rng(2)
+    mat = rows[:, None, :] + cv2.GaussianBlur(rng.normal(0, 14, (H, W)).astype(np.float32), (0, 0), 1)[..., None]
+    mat = np.clip(mat, 0, 255).astype(np.uint8)
+    for u in range(-200, 1600, 70):
+        line = to_image([(u, -60), (u, 460)]).astype(np.int32)
+        cv2.line(mat, tuple(line[0]), tuple(line[1]), (105, 72, 45), 1, cv2.LINE_AA)
+    for v in range(-35, 460, 70):
+        line = to_image([(-200, v), (1600, v)]).astype(np.int32)
+        cv2.line(mat, tuple(line[0]), tuple(line[1]), (105, 72, 45), 1, cv2.LINE_AA)
+    a = (mask.astype(np.float32) / 255)[..., None]
+    out = (img * (1 - a) + mat * a).astype(np.uint8)
+    out[1022:1060, 1722:1756] = img[1022:1060, 1756:1790]            # ancienne boucle en façade
+    light = float(img[blue].mean()) / 120                             # jour / nuit
+    red, back = spiral()
+    drawn = out.copy()
+    pipe(drawn, red.astype(np.int32), tuple(min(255, c * light * 1.15) for c in RED), .7)
+    pipe(drawn, back.astype(np.int32), tuple(min(255, c * light * 1.15) for c in BLUE), .7)
+    out[mask > 0] = drawn[mask > 0]
+    return out
+
+
+def whiten(room):
+    """Murs et plafond blancs, l'éclairage d'origine est conservé."""
+    mask = np.zeros(room.shape[:2], np.uint8)
+    walls = [(808, 139), (2048, 139), (2048, 820), (1973, 799), (872, 799), (816, 878), (808, 878)]
+    cv2.fillPoly(mask, [np.array(walls, np.int32)], 255, cv2.LINE_AA)
+    gray = cv2.cvtColor(room, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    white = np.clip(gray * 1.08 + 16, 0, 250)[..., None] * np.array([1.0, 1.0, .995], np.float32)
+    a = (mask.astype(np.float32) / 255)[..., None]
+    return (room * (1 - a) + white * a).astype(np.uint8)
+
+
+def side_wall(room):
+    """Mur latéral gauche lisse (teinte d'une ligne sans objet)."""
+    mask = np.zeros(room.shape[:2], np.uint8)
+    cv2.fillPoly(mask, [np.array([(808, 141), (872, 236), (872, 799), (816, 878), (808, 878)], np.int32)], 255, cv2.LINE_AA)
+    profile = room[250:262, 808:873].astype(np.float32).mean(axis=0)
+    fill = room.copy()
+    fill[:, 808:873] = profile[None]
+    a = (mask.astype(np.float32) / 255)[..., None]
+    return (room * (1 - a) + fill * a).astype(np.uint8)
+
+
+SKIRTING = [[(870, 776), (1973, 776), (1973, 799), (870, 799)],
+            [(816, 857), (872, 777), (874, 799), (818, 882)],
+            [(1973, 799), (1997, 818), (2048, 820), (2048, 853), (1997, 851), (1973, 828)]]
+
+
+def skirting(room, colour):
+    """Plinthes assorties au sol du niveau."""
+    lum = float(cv2.cvtColor(room[780:796, 1200:1800], cv2.COLOR_BGR2GRAY).mean())
+    wall = float(cv2.cvtColor(room[600:700, 1200:1800], cv2.COLOR_BGR2GRAY).mean())
+    k = np.clip(wall / 200, .5, 1.05)
+    out = room.copy()
+    for poly in SKIRTING:
+        pts = np.array(poly, np.int32)
+        cv2.fillPoly(out, [pts], tuple(float(c * k) for c in colour), cv2.LINE_AA)
+    cv2.line(out, (870, 777), (1973, 777), tuple(float(min(255, c * k * 1.35)) for c in colour), 2, cv2.LINE_AA)
+    cv2.line(out, (870, 799), (1973, 799), tuple(float(c * k * .55) for c in colour), 1, cv2.LINE_AA)
+    return out
 
 
 def extend_left(out, img):
@@ -188,55 +305,57 @@ def extend_left(out, img):
 
 
 def build_base(img):
-    room = clean_room(img)
-    wood = lay(room, chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2])
+    img = single_coil(img)
+    room = whiten(side_wall(clean_room(img)))
+    wood = lay(skirting(room, (62, 98, 145)), chevrons(), 1.0, [(880, 799)] + FLOOR[1:-2])
     short = cv2.resize(wood[235:776], (W, 541 - CUT), interpolation=cv2.INTER_AREA)
     upstairs = np.concatenate([wood[:235], short, wood[776:1112]])   # 815 lignes
     upstairs[470:610, 690:740] = cv2.resize(upstairs[300:440, 690:740], (50, 140))   # sans liaisons frigo
-    ground = lay(img, tiles(), 1.04)
-    bare = np.zeros((H, W), np.uint8)
-    for x0, y0, x1, y1 in ((940, 258, 1062, 282), (1062, 258, 1600, 298), (1550, 290, 1605, 730), (1555, 580, 1885, 755)):
-        bare[y0:y1, x0:x1] = 255
-    x, y, w, h = cv2.boundingRect(bare)
-    ground = cv2.seamlessClone(room[y:y + h, x:x + w], ground, bare[y:y + h, x:x + w],
-                               (x + w // 2, y + h // 2), cv2.NORMAL_CLONE)
+    ground = lay(skirting(room, (128, 130, 132)), tiles(), 1.04, [(880, 799)] + FLOOR[1:-2])
+    ground[281:847, 878:1064] = img[281:847, 878:1064]               # le module intérieur
+    links = cv2.cvtColor(img[500:815, 842:884], cv2.COLOR_BGR2HSV)   # ses liaisons frigorifiques
+    links = ((links[..., 1] > 120) & (links[..., 2] > 50) & ((links[..., 0] > 75) & (links[..., 0] < 170))).astype(np.uint8)
+    links = cv2.dilate(links, np.ones((3, 3), np.uint8)) > 0
+    ground[500:815, 842:884][links] = img[500:815, 842:884][links]
+    pipe(ground, RDC_BLUE, BLUE)
+    pipe(ground, RDC_RED, RED)
     valve(ground, 962, 492)
     out = np.zeros((HH, W, 3), np.uint8)
     out[S + 315:] = ground[315:]
     extend_left(out, img)
     out[S + 115:S + 315, 690:] = ground[115:315, 690:]
-    out[S + 115:S + 315, 690:842] = img[315:515, 690:842]            # mur continu (sans débord de toit)
+    out[S + 115:S + 315, 690:808] = img[315:515, 690:808]            # mur continu (sans débord de toit)
     out[:815, 690:] = upstairs[:, 690:]
     out[S + 112:S + 142, 690:] = out[S + 82:S + 112, 690:]           # dalle entre les deux niveaux
     eave = np.zeros((H, W), np.uint8)
     cv2.fillPoly(eave, [np.array([(560, 76), (700, 70), (700, 232), (682, 222), (628, 168), (622, 140), (568, 112)])], 255, cv2.LINE_AA)
     a = (eave[0:262, 540:690].astype(np.float32) / 255)[..., None]
     out[0:262, 540:690] = (out[0:262, 540:690] * (1 - a) + img[0:262, 540:690] * a).astype(np.uint8)
-    manifold = img[642:812, 1296:1456].copy()
-    pipe(out, UP_RED, RED)
     pipe(out, UP_BLUE, BLUE)
-    solid = (cv2.cvtColor(manifold, cv2.COLOR_BGR2HSV)[..., 1] > 105).astype(np.uint8)
-    a = cv2.GaussianBlur(cv2.dilate(solid, np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), .7)[..., None]
-    roi = out[642 - CUT:812 - CUT, 1296:1456]
-    roi[:] = (roi * (1 - a) + manifold * a).astype(np.uint8)
+    pipe(out, UP_RED, RED)
     return out
 
 
+def glow_layer(routes, dy, channels):
+    """Halo rouge (départ) et bleu (retour) qui suit la tuyauterie d'un niveau."""
+    glow = np.zeros((HH, W, 3), np.uint8)
+    for points, colour in routes:
+        cv2.polylines(glow, [(np.float32(points) + (0, dy)).astype(np.int32)], False, colour, 5, cv2.LINE_AA)
+    glow = cv2.add(glow, cv2.GaussianBlur(glow, (0, 0), 6))
+    return glow if channels == 3 else np.dstack([glow, glow.max(axis=2)])
+
+
 def build_layer(name, layers):
-    out = np.zeros((HH, W, layers[name].shape[2]), np.uint8)
-    if name == "calque_c1":                                          # RDC : ancien plancher
-        out[S:] = layers["calque_c2"]
-    elif name == "calque_c2":                                        # étage
-        out[640 - CUT:815] = layers["calque_c2"][640:815 + CUT]
-        glow = np.zeros((HH, W, 3), np.uint8)
-        for pts, col in ((UP_RED, (40, 90, 255)), (UP_BLUE, (255, 160, 58))):
-            cv2.polylines(glow, [np.array(pts, np.int32)], False, col, 5, cv2.LINE_AA)
-        glow = cv2.add(glow, cv2.GaussianBlur(glow, (0, 0), 6))
-        out[..., :3] = cv2.add(out[..., :3], glow)
-        if out.shape[2] == 4:
-            out[..., 3] = np.maximum(out[..., 3], glow.max(axis=2))
-    else:
-        out[S:] = layers[name]
+    channels = layers[name].shape[2]
+    hot, cold = (40, 90, 255), (255, 160, 58)
+    red, blue = spiral()
+    if name == "calque_c1":                                          # RDC
+        return glow_layer([(RDC_RED, hot), (RDC_BLUE, cold), (red, hot), (blue, cold)], S, channels)
+    if name == "calque_c2":                                          # étage
+        up = glow_layer([(UP_RED, hot), (UP_BLUE, cold)], 0, channels)
+        return cv2.max(up, glow_layer([(red, hot), (blue, cold)], -CUT, channels))
+    out = np.zeros((HH, W, channels), np.uint8)
+    out[S:] = layers[name]
     return out
 
 
@@ -248,6 +367,8 @@ def main():
         save("base", build_base(read("base")[..., :3]), 84)
         layers = {p.stem: read(p.stem) for p in (SRC / name).glob("calque_*.webp")
                   if p.stem not in ("calque_c1_radiateur", "calque_ventilateur_double", "calque_frigo_sans_ecs")}
+        if "calque_c2" in layers:
+            layers["calque_c1"] = layers["calque_c2"]
         for layer in layers:
             save(layer, build_layer(layer, layers), 80)
         save("calque_c1_radiateur", np.zeros((4, 4, 4), np.uint8), 80)

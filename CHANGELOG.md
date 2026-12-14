@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.29b7 (pré-version) — Taille adaptée à l'écran
+
+- Maison 3D : le dessin tient dans la hauteur de l'écran. En paysage sur un écran
+  bas (tablette), les cadres passent à droite du dessin. Réglage « Taille du
+  dessin » dans le menu.
+
 ## 1.5.29b6 (pré-version) — Loi d'eau lue en HTTP
 
 - Loi d'eau RDC et étage lue directement sur BSB-LAN (adresse HTTP des

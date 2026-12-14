@@ -2571,7 +2571,7 @@ if(!customElements.get(TAG)) customElements.define(TAG,PacSynoptiqueCard);
 /* pac-synoptique-photo-card — synoptique photo Alfea Duo (calques lumineux + flux animés)
  * Généré par build_card.py — ne pas éditer FLOWS à la main (relancer build_flows.py + build_card.py)
  */
-const VERSION = "2.5.9-3d5";
+const VERSION = "2.5.9-3d6";
 const FLOWS = {"width": 2048, "height": 1152, "flows": {"frigo_gaz": {"layer": "frigo", "color": "#c06bff", "d": "M560,822 L727,822 M850,779 L870,779 L870,525 L888,522"}, "frigo_liquide": {"layer": "frigo", "color": "#3ff2ff", "d": "M882,805 L847,805 M728,855 L560,855"}, "c1_depart": {"layer": "c1", "color": "#ff5a2a", "d": "M950,286 L950,270 L1579,270 L1579,613 L1604,613"}, "c1_retour": {"layer": "c1", "color": "#3aa0ff", "d": "M1604,716 L1564,716 L1564,289 L1061,289"}, "c2_depart": {"layer": "c2", "color": "#ff5a2a", "d": "M1062,306 L1331,306 L1331,659 L1440,659 M1387,659 L1387,809 M1433,659 L1433,809"}, "c2_retour": {"layer": "c2", "color": "#3aa0ff", "d": "M1374,809 L1374,706 M1419,809 L1419,706 L1313,706 L1313,324 L1070,324"}}, "pulses": {}, "anchors": {"ext_temp": [370, 625], "pac_depart": [1210, 248], "pac_retour": [1210, 345], "ecs_ballon": [966, 560], "c1_ambiance": [1735, 560], "c2_ambiance": [1700, 840], "compresseur": [305, 905]}};
 // Décor « maison à étage » (layout: etage) : dessin 3D en coupe (tools/generer_decor_3d.py).
 // RDC = circuit 1, étage = circuit 2 ; image 1600 x 1200.
@@ -3351,6 +3351,14 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     .big { font-size:26px; } .pair b { font-size:20px; } .pair small { font-size:11px; }
     .chips { gap:6px; margin-top:8px; } .chip { font-size:12px; padding:3px 8px; }
   }
+  /* paysage quand le dessin réduit devient trop petit pour porter les cadres */
+  .stage.side { display:grid; grid-template-columns:minmax(0,1fr) 370px; align-items:center; background:#0b0e13; }
+  .side .pic { width:100%; max-width:var(--fit); margin:0 auto; container-type:inline-size; }
+  .side .ov { position:static; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px; align-content:center; }
+  .side .card { position:static; width:auto; font-size:12px; padding:9px 10px; border-radius:12px; background:#151a22; }
+  .side .card h3 { font-size:10px; margin-bottom:5px; gap:5px; } .side .card h3 i { width:7px; height:7px; }
+  .side .big { font-size:20px; } .side .pair b { font-size:16px; } .side .pair small { font-size:10px; }
+  .side .chips { gap:4px; margin-top:5px; } .side .chip { font-size:10px; padding:2px 6px; }
   .tabs:empty { display:none; } .tabs { padding:0 4px 4px; }
   .hist { position:fixed; inset:0; z-index:9; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
   .hist[hidden] { display:none; }
@@ -3505,6 +3513,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
       const id = this._e?.weather; if (id) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: id } })); });
     this._root = root; this._built = true;
     this._mountTabs();
+    this._watchSize();
     this._startFan();
   }
 
@@ -3541,6 +3550,29 @@ class PacSynoptiquePhotoCard extends HTMLElement {
 
   // ---------- update ----------
   // ---------- onglets : moteur embarque (ex pac-synoptique-card), schema masque ----------
+  // Le dessin tient dans la hauteur de l'écran (ordinateur, tablette) ; « width » garde toute la largeur.
+  _fit() {
+    const stage = this._root.querySelector(".stage"), pic = stage?.querySelector(".pic");
+    const width = this.clientWidth || this._root.querySelector("ha-card")?.clientWidth || 0;
+    if (!pic || !width) return;
+    const ratio = ETAGE.width / ETAGE.height;
+    const screen = this._config.drawing_size === "width" ? width : Math.max(320, (window.innerHeight - 130) * ratio);
+    const fit = Math.round(Math.min(width, screen));
+    const side = width >= 860 && fit < 1000;
+    stage.classList.toggle("side", side);
+    stage.style.setProperty("--fit", `${fit}px`);
+    // largeur réduite et centrée, cadres posés sur le dessin ; sous 860 px : cadres dessous (téléphone)
+    const narrow = !side && width >= 860 && fit < width;
+    stage.style.width = narrow ? `${fit}px` : "";
+    stage.style.margin = narrow ? "0 auto" : "";
+  }
+  _watchSize() {
+    this.style.display = "block";
+    this._fit();
+    if (this._sizeWatch || typeof ResizeObserver === "undefined") return;
+    this._sizeWatch = new ResizeObserver(() => requestAnimationFrame(() => this._fit()));
+    this._sizeWatch.observe(this);
+  }
   _mountTabs() {
     const c = this._config, box = this._root.getElementById("tabs");
     this._tabs = null;

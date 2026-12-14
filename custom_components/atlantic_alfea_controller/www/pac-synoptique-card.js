@@ -174,7 +174,7 @@ const icon = (name) => {
 };
 
 // Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
-const PHOTO_VERSION = '1.5.29b6';
+const PHOTO_VERSION = '1.5.29b7';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
 const VISUALS = ['schema','maison3d'];
 
@@ -475,7 +475,7 @@ class PacSynoptiqueCard extends HTMLElement {
     if(this._photo){this._photo.hass=hass;return;}
     if(customElements.get(PHOTO_TAG)){
       const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
-      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity']) if(this._config[key]) config[key]=this._config[key];
+      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size']) if(this._config[key]) config[key]=this._config[key];
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
       this.shadowRoot.innerHTML='';
@@ -1384,7 +1384,9 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this.shadowRoot.addEventListener('change', event => {
       if (!this._config) return;
       const element=event.target;
-      if (element?.id==='pac-energy-entity') {
+      if (element?.id==='pac-drawing-size') {
+        this._changed('drawing_size',element.value);
+      } else if (element?.id==='pac-energy-entity') {
         this._changed('energy_entity',element.value);
       } else if (element?.id==='pac-power-entity') {
         this._changed('power_entity',element.value);
@@ -1486,6 +1488,10 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           <div class="hint">La maison 3D est aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
         </div>
         ${visual!=='maison3d'?'':
+          `<div class="field"><label for="pac-drawing-size">Taille du dessin</label><select id="pac-drawing-size">
+            <option value="screen"${config.drawing_size==='width'?'':' selected'}>Adaptée à l’écran (ordinateur, tablette)</option>
+            <option value="width"${config.drawing_size==='width'?' selected':''}>Pleine largeur</option>
+          </select></div>`+
           this._sensorSelect('pac-energy-entity','Compteur d’énergie (kWh)','energy_entity','energy','Automatique — énergie totale de la PAC')+
           this._sensorSelect('pac-power-entity','Puissance électrique (W)','power_entity','power','Aucune')}
         ${visual!=='schema'?'':`<div class="field">

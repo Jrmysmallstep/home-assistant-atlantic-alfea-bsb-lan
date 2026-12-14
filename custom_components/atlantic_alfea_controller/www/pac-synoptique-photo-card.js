@@ -2591,7 +2591,7 @@ const ETAGE = { width: 1600, height: 1200, path: "/alfea-synoptique/pac_synoptiq
     ["c2", "back", "M1372,588 L1308,588 L1305,584 L1436,584 L1426,574 L1235,574 L1252,599 L1515,599 L1473,559 L1195,559 L1184,559 L1176,559 L1172,558 L1169,557 L1165,556 L1162,554 L1154,550 L1150,548 L1146,547 L1141,546 L1137,545 L1133,544 L1128,544 L834,544 L829,545 L827,548 L826,552 L826,558 L826,563 L826,568 L826,670 L826,675 L826,681 L825,679"],
   ],
   // [x%, y%, largeur%, "b" = y mesuré depuis le bas]
-  positions: { pac: [59, 25, 19, "b"], ecs: [12, 0.8, 17, "b"], ext: [12, 33.8, 17, "b"], c1: [80, 21.2, 18.5, "b"], c2: [80, 58.6, 18.5, "b"] } };
+  positions: { pac: [59, 25, 19, "b"], ecs: [41, 0.8, 13.5, "b"], ext: [12, 33.8, 17, "b"], c1: [80, 21.2, 18.5, "b"], c2: [80, 58.6, 18.5, "b"] } };
 const isEtage = (c) => c.layout === "etage";
 const DEFAULT_ENTITIES = {};  // tout est résolu depuis l'appareil PAC (ou surchargé par config.entities)
 // ---------- résolution des entités depuis l'appareil PAC (intégration atlantic_alfea_controller) ----------

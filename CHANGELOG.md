@@ -5,6 +5,7 @@
 - Maison 3D : le dessin tient dans la hauteur de l'écran. En paysage sur un écran
   bas (tablette), les cadres passent à droite du dessin. Réglage « Taille du
   dessin » dans le menu.
+- Maison 3D : le cadre ECS revient dans la maison, au bord des tuyaux du RDC.
 
 ## 1.5.29b6 (pré-version) — Loi d'eau lue en HTTP
 

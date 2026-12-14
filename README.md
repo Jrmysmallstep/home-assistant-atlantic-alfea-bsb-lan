@@ -6,7 +6,7 @@ Cette intégration communautaire relie **Home Assistant** à une **pompe à chal
 
 Elle s'adresse aux personnes qui souhaitent suivre leur installation au quotidien, ajuster certaines consignes et mieux comprendre le fonctionnement de leur PAC, **sans remplacer son programmateur d'origine**.
 
-**Version stable : V1.5.26** · **Synoptique : V2.9.7** · Projet non officiel
+**Version stable : V1.5.29** · **Synoptique : V2.9.7** · Projet non officiel
 
 ## 📸 Aperçu
 
@@ -64,7 +64,15 @@ Les horaires peuvent être visualisés dans le synoptique ou dans la carte dédi
 
 **Important : les programmes horaires sont en lecture seule.** Home Assistant ne réécrit pas les plages horaires de la PAC. Leur actualisation est déclenchée manuellement et utilise l'interface HTTP JSON de BSB-LAN, sans ajouter 35 paramètres à la liste MQTT.
 
-## 🚀 Nouveautés de la V1.5.26
+## 🚀 Nouveautés de la V1.5.29
+
+- **Visuel « Maison 3D »** (RDC et étage, jour/nuit), à choisir dans le menu de la carte, avec une taille adaptée à l'écran et un suivi électrique désactivable.
+- **Loi d'eau** lue en HTTP sur BSB-LAN (option **Adresse BSB-LAN JSON**), sans ajout à la liste MQTT.
+- **Capteur « PAC - BSB-LAN hors ligne »**.
+- Lectures BSB-LAN plus fiables, et correctif du rechargement de l'intégration.
+- Redémarrez Home Assistant après la mise à jour.
+
+### Évolutions de la V1.5.26
 
 - État de l'appoint électrique ECS (`8821`) actualisé par JSON et badge dédié dans le ballon ECS, sans doublon V3V.
 - Historique de 10 défauts (`6800–6819`) dans la section **Alarmes et surveillance**.
@@ -141,7 +149,7 @@ D'autres PAC Atlantic Alféa ou régulateurs Siemens RVS pourraient fonctionner,
 Dans **Paramètres → Tableaux de bord → Ressources**, ajoutez une ressource de type **Module JavaScript** ou modifiez l'URL de l'ancienne ressource, puis rechargez la page :
 
 ```text
-/alfea-synoptique/pac-synoptique-card.js?v=1.5.26
+/alfea-synoptique/pac-synoptique-card.js?v=1.5.29
 ```
 
 Puis ajoutez une carte via l'éditeur visuel, ou utilisez :
@@ -162,7 +170,7 @@ La carte propose les orientations automatique, paysage et portrait, ainsi que le
 Ajoutez une seconde ressource **Module JavaScript** :
 
 ```text
-/alfea-synoptique/pac-programmes-card.js?v=1.5.26
+/alfea-synoptique/pac-programmes-card.js?v=1.5.29
 ```
 
 Puis créez une carte manuelle :

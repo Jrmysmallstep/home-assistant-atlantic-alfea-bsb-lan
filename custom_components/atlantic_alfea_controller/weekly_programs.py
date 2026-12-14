@@ -15,6 +15,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.util import dt as dt_util
 
+from .bsb_http import async_get_json
 from .const import DOMAIN
 from .regime_api import valid_base_url
 
@@ -98,10 +99,7 @@ class WeeklyProgramImporter:
         async_dispatcher_send(self.hass, f"{DOMAIN}_weekly_programs_{self.entry_id}")
 
     async def _read_day(self, session, parameter: str) -> list[dict[str, str]]:
-        async with asyncio.timeout(10):
-            async with session.get(f"{self.base_url}/JQ={parameter}") as response:
-                response.raise_for_status()
-                data = await response.json(content_type=None)
+        data = await async_get_json(session, self.base_url, f"JQ={parameter}", timeout=10)
         item = data.get(parameter) if isinstance(data, dict) else None
         if not isinstance(item, dict) or str(item.get("error")) != "0":
             raise ValueError(f"Réponse BSB-LAN invalide pour {parameter}: {item!r}")
@@ -128,17 +126,12 @@ class WeeklyProgramImporter:
                         days[weekday] = await self._read_day(session, parameter)
                         # Avoid a burst of 35 consecutive requests on the BSB bus.
                         await asyncio.sleep(0.2)
-                except (ValueError, asyncio.TimeoutError, OSError) as err:
-                    snapshot.status = "Erreur"
-                    snapshot.error = str(err)
-                    errors[key] = str(err)
-                    _LOGGER.warning("Import programme %s impossible : %s", key, err)
                 except Exception as err:
                     # aiohttp client errors are surfaced to HA, not silently ignored.
                     snapshot.status = "Erreur"
-                    snapshot.error = str(err)
-                    errors[key] = str(err)
-                    _LOGGER.warning("Import programme %s impossible : %s", key, err)
+                    snapshot.error = repr(err)
+                    errors[key] = repr(err)
+                    _LOGGER.warning("Import programme %s impossible : %r", key, err)
                 else:
                     snapshot.days = days
                     snapshot.updated = dt_util.now().isoformat(timespec="seconds")

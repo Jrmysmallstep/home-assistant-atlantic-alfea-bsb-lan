@@ -283,6 +283,7 @@ async def async_setup_entry(
     entities.extend(AlfeaWeeklyProgramSensor(hass, entry, key) for key in PROGRAMS)
     if valid_base_url(str(entry.options.get('bsb_base_url', '')).strip()):
         entities.append(AlfeaFaultHistorySensor(hass, entry))
+        entities.append(AlfeaInstallationConfigSensor(hass, entry))
     entities.extend(AlfeaCircuitProgramDiagnosticSensor(hass, entry, item) for item in _CIRCUIT_PROGRAM_DIAGNOSTICS)
     entities.extend(AlfeaProgrammedSetpointSensor(hass, entry, item) for item in _PROGRAMMED_SETPOINTS)
     if isinstance(entry.runtime_data, AlfeaRuntimeMonitor):
@@ -747,3 +748,35 @@ class AlfeaFaultHistorySensor(SensorEntity):
             f"{DOMAIN}_fault_history_{self._entry.entry_id}",
             self.async_write_ha_state,
         ))
+
+
+class AlfeaInstallationConfigSensor(SensorEntity):
+    """Réglages lus sur la PAC (loi d'eau), utilisés par la carte. Lecture seule."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Installation - Configuration"
+    _attr_icon = "mdi:chart-bell-curve-cumulative"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_installation_configuration"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    def _snapshot(self):
+        return self.hass.data.get(DOMAIN, {}).get("curves", {}).get(self._entry.entry_id, {})
+
+    @property
+    def native_value(self):
+        return "Chargée" if self._snapshot() else "Indisponible"
+
+    @property
+    def extra_state_attributes(self):
+        snapshot = self._snapshot()
+        return {"loi_d_eau": snapshot.get("curves", {}),
+                "date_lecture": snapshot.get("updated"), "lecture_seule": True}
+
+    async def async_added_to_hass(self):
+        self.async_on_remove(async_dispatcher_connect(
+            self.hass, f"{DOMAIN}_curves_{self._entry.entry_id}", self.async_write_ha_state))

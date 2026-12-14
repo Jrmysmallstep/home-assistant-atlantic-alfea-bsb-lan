@@ -12,6 +12,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.util import dt as dt_util
 
+from .bsb_http import async_get_json
 from .const import DOMAIN
 from .regime_api import valid_base_url
 
@@ -72,10 +73,7 @@ async def async_start_fault_history(hass: HomeAssistant, entry: ConfigEntry):
             try:
                 values = {}
                 for parameter in range(6800, 6820):
-                    async with asyncio.timeout(8):
-                        async with session.get(f"{base}/JQ={parameter}") as response:
-                            response.raise_for_status()
-                            payload = await response.json(content_type=None)
+                    payload = await async_get_json(session, base, f"JQ={parameter}")
                     item = payload.get(str(parameter)) if isinstance(payload, dict) else None
                     if not isinstance(item, dict):
                         raise ValueError(f"Réponse invalide pour {parameter}")
@@ -85,7 +83,7 @@ async def async_start_fault_history(hass: HomeAssistant, entry: ConfigEntry):
                 snapshot = {"status": "Chargé", "entries": entries,
                             "updated": dt_util.now().isoformat(timespec="seconds")}
             except Exception as err:
-                _LOGGER.warning("Lecture historique défauts BSB-LAN impossible : %s", err)
+                _LOGGER.warning("Lecture historique défauts BSB-LAN impossible : %r", err)
                 snapshot = {"status": "Indisponible", "entries": [], "updated": None}
             if active:
                 cache[entry.entry_id] = snapshot

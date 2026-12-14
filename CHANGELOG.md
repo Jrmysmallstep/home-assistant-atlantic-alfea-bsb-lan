@@ -1,5 +1,71 @@
 # Changelog
 
+## 1.5.29 — Maison 3D, alerte BSB-LAN et fiabilité
+
+Version stable : reprend les pré-versions 1.5.28b1 et 1.5.29b1 à b7.
+
+- Carte PAC Synoptique : nouveau visuel « Maison 3D » (RDC et étage, jour/nuit),
+  au choix dans le menu ; taille adaptée à l'écran, suivi électrique désactivable.
+- Loi d'eau lue en HTTP sur BSB-LAN, sans rien ajouter à la liste MQTT.
+- Nouveau capteur « PAC - BSB-LAN hors ligne ».
+- Requêtes HTTP vers BSB-LAN envoyées une par une, compatibilité HA 2027.11.
+- Correctif « Échec du déchargement » au rechargement de l'intégration.
+
+## 1.5.29b7 (pré-version) — Taille adaptée à l'écran
+
+- Maison 3D : le dessin tient dans la hauteur de l'écran. En paysage sur un écran
+  bas (tablette), les cadres passent à droite du dessin. Réglage « Taille du
+  dessin » dans le menu.
+- Maison 3D : le cadre ECS revient dans la maison, au bord des tuyaux du RDC.
+- Maison 3D : « Suivi de la consommation électrique » dans le menu, pour masquer la
+  puissance et la consommation.
+
+## 1.5.29b6 (pré-version) — Loi d'eau lue en HTTP
+
+- Loi d'eau RDC et étage lue directement sur BSB-LAN (adresse HTTP des
+  options), au démarrage puis toutes les 6 h. Rien à ajouter à la liste MQTT.
+
+## 1.5.29b5 (pré-version) — Maison 3D : tuyaux dans le sol
+
+- Les circuits RDC et étage passent dans le sol jusqu'aux serpentins, sans
+  remonter sur les murs. Cadre ECS déplacé côté jardin.
+- Menu de la carte (maison 3D) : choix du compteur d'énergie et de la puissance.
+- Consommation : graphes sur le compteur total de la PAC.
+- Loi d'eau : paramètres BSB-LAN reconnus par leur numéro (720, 721, …).
+
+## 1.5.29b4 (pré-version) — Correctif « Échec du déchargement »
+
+- Visuel « Photo » retiré : il reste le schéma et la maison 3D.
+- Recharger l'intégration (options, rechargement manuel) ne la laisse plus en
+  échec avec toutes les entités indisponibles (bug présent depuis la 1.5.25).
+
+## 1.5.29b3 (pré-version) — Choix du visuel dans le menu
+
+- Carte PAC Synoptique : nouveau réglage « Visuel de la carte » (schéma actuel,
+  photo, maison 3D). Aucune ressource à ajouter à la main.
+
+## 1.5.29b2 (pré-version) — Nouveau dessin 3D de la maison à étage
+
+- Carte photo, option `layout: etage` : nouveau dessin 3D jour/nuit (RDC = circuit 1,
+  étage = circuit 2, deux planchers chauffants), PAC extérieure au jardin, module
+  intérieur ouvert, tracés animés en chauffage, rafraîchissement et eau chaude.
+- Cadres d'infos reliés aux entités, position de la vanne 3 voies dans le cadre PAC.
+  Pas d'effets météo sur le fond, seulement pluie, neige et vent animés au jardin.
+
+## 1.5.29b1 (non publiée) — Alerte BSB-LAN et carte photo
+
+- Nouveau capteur « PAC - BSB-LAN hors ligne » : s'active quand au moins 80 %
+  des entités BSB-LAN (MQTT) sont indisponibles depuis 2 minutes.
+- Carte optionnelle `pac-synoptique-photo-card`, reprise du fork de fastm3
+  (merci à lui). La carte actuelle ne change pas.
+## 1.5.28b1 (pré-version) — Fiabilité des lectures BSB-LAN, compatibilité HA 2027.11
+
+- Requêtes HTTP vers BSB-LAN envoyées une par une (file partagée), lectures
+  réessayées une fois après 2 s. Les écritures ne sont jamais réessayées.
+- Journaux : le type de l'erreur est affiché (les messages étaient vides).
+- Thermostats et ECS : propriétés de température natives (`native_*`).
+- Dérogation inchangée.
+
 ## 1.5.27 — Correctif thread safety
 
 - Les rappels planifiés sur la boucle de Home Assistant sont désormais marqués

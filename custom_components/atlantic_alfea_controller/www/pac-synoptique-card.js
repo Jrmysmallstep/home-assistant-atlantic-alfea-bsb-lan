@@ -173,6 +173,11 @@ const icon = (name) => {
   return `<svg class="symbol" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.therm}</svg>`;
 };
 
+// Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
+const PHOTO_VERSION = '1.5.29';
+const PHOTO_TAG = 'pac-synoptique-photo-card';
+const VISUALS = ['schema','maison3d'];
+
 class PacSynoptiqueCard extends HTMLElement {
   constructor() {
     super();
@@ -203,6 +208,12 @@ class PacSynoptiqueCard extends HTMLElement {
     if(config.theme_mode != null && !['auto','light','dark'].includes(config.theme_mode)) {
       throw new Error('theme_mode doit être auto, light ou dark');
     }
+    // « photo » (retiré) : les cartes déjà enregistrées passent sur la maison 3D.
+    if(config.visual === 'photo') config={...config,visual:'maison3d'};
+    if(config.visual != null && !VISUALS.includes(config.visual)) {
+      throw new Error('visual doit être schema ou maison3d');
+    }
+    if(this._photo){this._photo=null;this.shadowRoot.innerHTML='';}
     this._config={title:'Atlantic Alféa Extensa Duo',show_diagnostics:true,theme_mode:'auto',layout_orientation:'auto',layout_style:'classic',...config};
     this._ids=null;
     this._lastSignature='';
@@ -213,6 +224,7 @@ class PacSynoptiqueCard extends HTMLElement {
   set hass(hass) {
     this._hass=hass;
     if(!this._config) return;
+    if(this._config.visual && this._config.visual!=='schema'){this._showPhoto(hass);return;}
     // La palette suit automatiquement le thème HA, même sans changement des capteurs.
     const selected = this._config.theme_mode || 'auto';
     const actual = typeof hass.themes?.darkMode === 'boolean'
@@ -458,6 +470,28 @@ class PacSynoptiqueCard extends HTMLElement {
       this._weeklyRefreshing=false;
       this._render();
     }
+  }
+  _showPhoto(hass){
+    if(this._photo){this._photo.hass=hass;return;}
+    if(customElements.get(PHOTO_TAG)){
+      const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
+      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size']) if(this._config[key]) config[key]=this._config[key];
+      if(this._config.track_energy===false) config.track_energy=false;
+      this._photo=document.createElement(PHOTO_TAG);
+      this._photo.setConfig(config);
+      this.shadowRoot.innerHTML='';
+      this.shadowRoot.appendChild(this._photo);
+      this._photo.hass=hass;
+      return;
+    }
+    if(this._photoLoading) return;
+    this._photoLoading=true;
+    import('./'+PHOTO_TAG+'.js?v='+PHOTO_VERSION)
+      .then(()=>{this._photoLoading=false;if(this._hass) this.hass=this._hass;})
+      .catch(error=>{
+        console.warn('PAC Synoptique : visuel maison 3D indisponible',error);
+        this.shadowRoot.innerHTML='<ha-card><div style="padding:16px">Visuel indisponible : redémarrez Home Assistant puis rechargez la page.</div></ha-card>';
+      });
   }
   _render(){
     // États de déploiement persistants malgré le rafraîchissement des entités HA.
@@ -1351,7 +1385,17 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this.shadowRoot.addEventListener('change', event => {
       if (!this._config) return;
       const element=event.target;
-      if (element?.id==='pac-theme-choice') {
+      if (element?.id==='pac-track-energy') {
+        this._changed('track_energy',element.value==='yes');this._render();
+      } else if (element?.id==='pac-drawing-size') {
+        this._changed('drawing_size',element.value);
+      } else if (element?.id==='pac-energy-entity') {
+        this._changed('energy_entity',element.value);
+      } else if (element?.id==='pac-power-entity') {
+        this._changed('power_entity',element.value);
+      } else if (element?.id==='pac-visual-choice') {
+        if (VISUALS.includes(element.value)) {this._changed('visual',element.value);this._render();}
+      } else if (element?.id==='pac-theme-choice') {
         const theme=element.value;
         if (['auto','light','dark'].includes(theme)) this._changed('theme_mode',theme);
       } else if (element?.id==='pac-orientation-choice') {
@@ -1376,7 +1420,24 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this._config={...config};
     this._render();
   }
-  set hass(hass) {this._hass=hass;}
+  set hass(hass) {
+    const first=!this._hass;
+    this._hass=hass;
+    if(first&&this._config) this._render();
+  }
+  // Liste des capteurs d'une classe donnée (énergie, puissance), choix vide = automatique.
+  _sensorSelect(id,label,key,deviceClass,auto){
+    const current=this._config?.[key]||'';
+    const safe=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const list=Object.entries(this._hass?.states||{})
+      .filter(([entity,st])=>entity.startsWith('sensor.')&&(st.attributes?.device_class===deviceClass||entity===current))
+      .map(([entity,st])=>[entity,st.attributes?.friendly_name||entity])
+      .sort((a,b)=>a[1].localeCompare(b[1]));
+    return `<div class="field"><label for="${id}">${label}</label><select id="${id}">
+      <option value="">${auto}</option>${list.map(([entity,name])=>
+        `<option value="${safe(entity)}"${entity===current?' selected':''}>${safe(name)}</option>`).join('')}
+    </select></div>`;
+  }
   _changed(key,value) {
     // Conserve les paramètres additionnels/associations d'entités et la
     // largeur, même s'ils ne sont pas modifiés dans l'éditeur visuel.
@@ -1396,6 +1457,8 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     const checkedPumps=config.show_pump_badges!==false?' checked':'';
     const selectedLayout=(config.layout_style||'classic');
     const selectedOrientation=['auto','landscape','portrait'].includes(config.layout_orientation)?config.layout_orientation:'auto';
+    const visual=config.visual==='photo'?'maison3d':VISUALS.includes(config.visual)?config.visual:'schema';
+    const option=(value,label)=>`<option value="${value}"${visual===value?' selected':''}>${label}</option>`;
     this.shadowRoot.innerHTML=`
       <style>
         :host{display:block;color:var(--primary-text-color,#243443);
@@ -1420,6 +1483,26 @@ class PacSynoptiqueCardEditor extends HTMLElement {
       </style>
       <div class="editor">
         <div class="field">
+          <label for="pac-visual-choice">Visuel de la carte</label>
+          <select id="pac-visual-choice">
+            ${option('schema','Schéma — carte actuelle')}
+            ${option('maison3d','Maison 3D — RDC et étage')}
+          </select>
+          <div class="hint">La maison 3D est aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
+        </div>
+        ${visual!=='maison3d'?'':
+          `<div class="field"><label for="pac-drawing-size">Taille du dessin</label><select id="pac-drawing-size">
+            <option value="screen"${config.drawing_size==='width'?'':' selected'}>Adaptée à l’écran (ordinateur, tablette)</option>
+            <option value="width"${config.drawing_size==='width'?' selected':''}>Pleine largeur</option>
+          </select></div>`+
+          `<div class="field"><label for="pac-track-energy">Suivi de la consommation électrique</label><select id="pac-track-energy">
+            <option value="yes"${config.track_energy===false?'':' selected'}>Oui</option>
+            <option value="no"${config.track_energy===false?' selected':''}>Non — masquer puissance et consommation</option>
+          </select></div>`+
+          (config.track_energy===false?'':
+          this._sensorSelect('pac-energy-entity','Compteur d’énergie (kWh)','energy_entity','energy','Automatique — énergie totale de la PAC')+
+          this._sensorSelect('pac-power-entity','Puissance électrique (W)','power_entity','power','Aucune'))}
+        ${visual!=='schema'?'':`<div class="field">
           <label for="pac-theme-choice">Apparence du synoptique</label>
           <select id="pac-theme-choice" aria-label="Apparence du synoptique">
             <option value="auto"${selected('auto')}>Automatique (thème Home Assistant)</option>
@@ -1467,7 +1550,7 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           </label>
           <div class="hint">Les alarmes et leur compteur restent toujours visibles et repliables.</div>
         </div>
-        <div class="hint notice">Carte de supervision uniquement · aucune commande envoyée à la PAC.
+        `}<div class="hint notice">Carte de supervision uniquement · aucune commande envoyée à la PAC.
           La largeur se règle dans l'onglet Disposition du tableau de bord.</div>
       </div>`;
   }

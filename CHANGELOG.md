@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.29b6 (pré-version) — Loi d'eau lue en HTTP
+
+- Loi d'eau RDC et étage lue directement sur BSB-LAN (adresse HTTP des
+  options), au démarrage puis toutes les 6 h. Rien à ajouter à la liste MQTT.
+
 ## 1.5.29b5 (pré-version) — Maison 3D : tuyaux dans le sol
 
 - Les circuits RDC et étage passent dans le sol jusqu'aux serpentins, sans

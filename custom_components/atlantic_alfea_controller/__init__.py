@@ -20,6 +20,7 @@ from .ecs_heater_json import async_start_heater_polling
 from .fault_history_json import async_start_fault_history
 from .clock import async_start_clock_polling
 from .const import DOMAIN, PLATFORMS
+from .curve_json import async_start_curve_reading
 from .discovery import discover_mapping
 from .runtime import AlfeaRuntimeMonitor
 from .polling import async_start_data_polling
@@ -244,6 +245,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(await async_start_heater_polling(hass, entry))
     entry.async_on_unload(await async_start_fault_history(hass, entry))
+    entry.async_on_unload(await async_start_curve_reading(hass, entry))
     return True
 
 

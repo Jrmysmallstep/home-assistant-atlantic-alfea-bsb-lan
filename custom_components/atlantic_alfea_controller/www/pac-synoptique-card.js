@@ -174,7 +174,7 @@ const icon = (name) => {
 };
 
 // Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
-const PHOTO_VERSION = '1.5.29b5';
+const PHOTO_VERSION = '1.5.29b6';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
 const VISUALS = ['schema','maison3d'];
 

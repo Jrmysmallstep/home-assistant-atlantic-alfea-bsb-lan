@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.29 — Maison 3D, alerte BSB-LAN et fiabilité
+
+Version stable : reprend les pré-versions 1.5.28b1 et 1.5.29b1 à b7.
+
+- Carte PAC Synoptique : nouveau visuel « Maison 3D » (RDC et étage, jour/nuit),
+  au choix dans le menu ; taille adaptée à l'écran, suivi électrique désactivable.
+- Loi d'eau lue en HTTP sur BSB-LAN, sans rien ajouter à la liste MQTT.
+- Nouveau capteur « PAC - BSB-LAN hors ligne ».
+- Requêtes HTTP vers BSB-LAN envoyées une par une, compatibilité HA 2027.11.
+- Correctif « Échec du déchargement » au rechargement de l'intégration.
+
 ## 1.5.29b7 (pré-version) — Taille adaptée à l'écran
 
 - Maison 3D : le dessin tient dans la hauteur de l'écran. En paysage sur un écran

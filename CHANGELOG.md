@@ -6,6 +6,8 @@
   bas (tablette), les cadres passent à droite du dessin. Réglage « Taille du
   dessin » dans le menu.
 - Maison 3D : le cadre ECS revient dans la maison, au bord des tuyaux du RDC.
+- Maison 3D : « Suivi de la consommation électrique » dans le menu, pour masquer la
+  puissance et la consommation.
 
 ## 1.5.29b6 (pré-version) — Loi d'eau lue en HTTP
 

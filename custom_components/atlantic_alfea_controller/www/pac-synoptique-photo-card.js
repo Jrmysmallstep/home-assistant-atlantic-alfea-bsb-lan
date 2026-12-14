@@ -285,6 +285,7 @@ class PacSynoptiqueCard extends HTMLElement {
     }
     if(config.show_controls != null && typeof config.show_controls !== 'boolean') throw new Error('show_controls doit être un booléen');
     if(config.show_simulation != null && typeof config.show_simulation !== 'boolean') throw new Error('show_simulation doit être un booléen');
+    if(config.track_energy != null && typeof config.track_energy !== 'boolean') throw new Error('track_energy doit être un booléen');
     if(config.show_graphs != null && typeof config.show_graphs !== 'boolean') throw new Error('show_graphs doit être un booléen');
     if(config.show_curve != null && typeof config.show_curve !== 'boolean') throw new Error('show_curve doit être un booléen');
     if(config.power_entity != null && typeof config.power_entity !== 'string') throw new Error('power_entity doit être un entity_id');
@@ -1424,7 +1425,7 @@ class PacSynoptiqueCard extends HTMLElement {
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,0)).join(''));
     const diagPac=this._diagGroup('PAC / circuit hydraulique commun',[
       ['État général','pacState',''],['Température extérieure','outdoor','°C'],
-      ['Énergie électrique totale cumulée','energy','kWh'],['Dégivrage DI6','defrost',''],
+      ...(this._config.track_energy===false?[]:[['Énergie électrique totale cumulée','energy','kWh']]),['Dégivrage DI6','defrost',''],
       ['Horloge PAC','clockTime','']
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,unit==='kWh'?0:1)).join(''));
     const diagCircs=this._diagGroup('Circuits 1 & 2 / programmation',[
@@ -3586,7 +3587,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
         type: "custom:pac-photo-tabs", theme_mode: "dark",
         circuit_1_name: this._cname(1), circuit_2_name: this._cname(2),
         power_entity: this._e.power, energy_entity: this._e.energy,
-        show_controls: !!c.show_controls, show_diagnostics: !!c.show_diagnostics, show_graphs: !!c.show_graphs,
+        show_controls: !!c.show_controls, show_diagnostics: !!c.show_diagnostics, show_graphs: !!c.show_graphs && c.track_energy !== false, track_energy: c.track_energy !== false,
         show_curve: !!c.show_curve, show_simulation: !!c.show_controls,
         ...(c.setpoint_step != null ? { setpoint_step: c.setpoint_step } : {}),
         ...(c.dhw_setpoint_step != null ? { dhw_setpoint_step: c.dhw_setpoint_step } : {}),
@@ -3707,9 +3708,11 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     $("x_chips").innerHTML = `<span class="chip ${/chauff/i.test(this._v("mode") || "") ? "hot" : ""}">${this._v("mode") || "—"}</span><span class="chip">${this._v("pac_etat") || "—"}</span>${prim}`;
     $("x_pw").textContent = isNaN(pw) ? "—" : `${Math.round(pw).toLocaleString("fr-FR")} W`;
     // sans compteur (carte ou options de l'intégration) : lignes masquées plutôt que « — »
-    $("x_pwr").style.display = this._e.power ? "" : "none";
-    $("x_enr").style.display = this._e.energy ? "" : "none";
-    this._energyToday();
+    const elec = this._config.track_energy !== false;
+    $("p_power").style.display = elec ? "" : "none";
+    $("x_pwr").style.display = elec && this._e.power ? "" : "none";
+    $("x_enr").style.display = elec && this._e.energy ? "" : "none";
+    if (elec) this._energyToday();
     for (const [z, n] of [["c1", L.rad], ["c2", L.floor]]) {   // z : panneau (zone du dessin), n : circuit
       if (!n) continue;
       $(`${z}_t`).textContent = this._attr(`${n}_climate`, "current_temperature");

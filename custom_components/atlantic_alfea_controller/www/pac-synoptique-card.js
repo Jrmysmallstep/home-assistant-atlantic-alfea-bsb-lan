@@ -476,6 +476,7 @@ class PacSynoptiqueCard extends HTMLElement {
     if(customElements.get(PHOTO_TAG)){
       const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
       for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size']) if(this._config[key]) config[key]=this._config[key];
+      if(this._config.track_energy===false) config.track_energy=false;
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
       this.shadowRoot.innerHTML='';
@@ -1384,7 +1385,9 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this.shadowRoot.addEventListener('change', event => {
       if (!this._config) return;
       const element=event.target;
-      if (element?.id==='pac-drawing-size') {
+      if (element?.id==='pac-track-energy') {
+        this._changed('track_energy',element.value==='yes');this._render();
+      } else if (element?.id==='pac-drawing-size') {
         this._changed('drawing_size',element.value);
       } else if (element?.id==='pac-energy-entity') {
         this._changed('energy_entity',element.value);
@@ -1492,8 +1495,13 @@ class PacSynoptiqueCardEditor extends HTMLElement {
             <option value="screen"${config.drawing_size==='width'?'':' selected'}>Adaptée à l’écran (ordinateur, tablette)</option>
             <option value="width"${config.drawing_size==='width'?' selected':''}>Pleine largeur</option>
           </select></div>`+
+          `<div class="field"><label for="pac-track-energy">Suivi de la consommation électrique</label><select id="pac-track-energy">
+            <option value="yes"${config.track_energy===false?'':' selected'}>Oui</option>
+            <option value="no"${config.track_energy===false?' selected':''}>Non — masquer puissance et consommation</option>
+          </select></div>`+
+          (config.track_energy===false?'':
           this._sensorSelect('pac-energy-entity','Compteur d’énergie (kWh)','energy_entity','energy','Automatique — énergie totale de la PAC')+
-          this._sensorSelect('pac-power-entity','Puissance électrique (W)','power_entity','power','Aucune')}
+          this._sensorSelect('pac-power-entity','Puissance électrique (W)','power_entity','power','Aucune'))}
         ${visual!=='schema'?'':`<div class="field">
           <label for="pac-theme-choice">Apparence du synoptique</label>
           <select id="pac-theme-choice" aria-label="Apparence du synoptique">

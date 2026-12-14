@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.29b5 (pré-version) — Maison 3D : tuyaux dans le sol
+
+- Les circuits RDC et étage passent dans le sol jusqu'aux serpentins, sans
+  remonter sur les murs. Cadre ECS déplacé côté jardin.
+- Menu de la carte (maison 3D) : choix du compteur d'énergie et de la puissance.
+- Consommation : graphes sur le compteur total de la PAC.
+- Loi d'eau : paramètres BSB-LAN reconnus par leur numéro (720, 721, …).
+
 ## 1.5.29b4 (pré-version) — Correctif « Échec du déchargement »
 
 - Visuel « Photo » retiré : il reste le schéma et la maison 3D.

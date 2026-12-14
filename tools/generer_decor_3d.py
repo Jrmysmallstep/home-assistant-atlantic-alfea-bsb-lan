@@ -122,8 +122,15 @@ D = 2.6                      # profondeur des pièces
 Z1, H = 3.05, 2.55           # sol de l'étage, hauteur sous plafond (identique aux deux niveaux)
 CX0, CY0, CY1 = 3.75, .12, 1.8   # ouverture dans le sol (plancher chauffant)
 
-def floor_cut(x, y):         # bord irrégulier de la découpe
-    return x > CX0 and y < CY1
+TX0, TY0 = 1.3, 1.3          # saignée dans le sol : de la PAC aux serpentins
+
+def solid(x0, x1, y0, y1):
+    """Parties d'un rectangle de sol hors découpe et hors saignée."""
+    out = []
+    for ax, bx, ay, by in ((-9, TX0, -9, 9), (TX0, CX0, -9, TY0), (TX0, CX0, CY1, 9), (CX0, 99, CY1, 9)):
+        r = (max(x0, ax), min(x1, bx), max(y0, ay), min(y1, by))
+        if r[1]-r[0] > .02 and r[3]-r[2] > .02: out.append(r)
+    return out
 
 # ---------- structure ----------
 for z0 in (0., Z1):
@@ -157,8 +164,7 @@ wall_cut(0, H+.02); wall_cut(Z1, Z1+H+.02)
 # dalles en coupe
 for top in (0., Z1):
     base = top-.5
-    for x0, x1, y0, y1 in ((0, CX0, 0, D+.3), (CX0, XR, CY1, D+.3), (CX0, XR, 0, CY1)):
-        hole = x0 == CX0 and y0 == 0
+    for x0, x1, y0, y1, hole in [(*r, False) for r in solid(0, XR, 0, D+.3)] + [(CX0, XR, 0, CY1, True), (TX0, CX0, TY0, CY1, True)]:
         box(x0, x1, y0, y1, base, top-.27, concrete, .008)          # dalle béton
         box(x0, x1, y0+.004, y1, top-.27, top-.17, xps if hole else wool)   # isolant
         if not hole: box(x0, x1, y0+.002, y1, top-.17, top-.035, screed)
@@ -167,7 +173,7 @@ for top in (0., Z1):
 box(0, XR+1, .02, D+.3, -1.6, -.5, mat('terre2', (84,62,44), 1, bump=.8, bscale=30, var=.25, vscale=12)); box(-9, 0, .0, 12, -1.6, -.6, mat('terre3', (84,62,44), 1, bump=.8, bscale=30, var=.25, vscale=12))
 
 # carrelage pierre (rdc)
-box(.45, CX0, .0, D, -.036, -.02, joint); box(CX0, XR, CY1, D, -.036, -.02, joint)
+for a, b, c, d in solid(.45, XR, 0, D): box(a, b, c, d, -.036, -.02, joint)
 S = .82
 for i in range(int((XR-.45)/S)+1):
     for j in range(int(D/S)+1):
@@ -175,11 +181,7 @@ for i in range(int((XR-.45)/S)+1):
         x1, y1 = min(x0+S-.008, XR), min(y0+S-.008, D)
         if x1-x0 < .02 or y1-y0 < .02: continue
         m = R.choice(stone)
-        pieces = [(x0, x1, y0, y1)]
-        if x1 > CX0 and y0 < CY1:
-            pieces = []
-            if x0 < CX0: pieces.append((x0, CX0, y0, y1))
-            if y1 > CY1: pieces.append((max(x0, CX0), x1, CY1, y1))
+        pieces = solid(x0, x1, y0, y1)
         for a, b, c, d in pieces:
             if b-a > .02 and d-c > .02: box(a, b, c, d, -.022, 0, m, .004)
 
@@ -198,7 +200,7 @@ def plank(poly, m):
     n = len(poly); v = [(x, y, Z1-.02) for x, y in poly] + [(x, y, Z1) for x, y in poly]
     f = [tuple(range(n))[::-1], tuple(range(n, 2*n))] + [(i, (i+1) % n, (i+1) % n+n, i+n) for i in range(n)]
     obj("lame", v, f, m, bevel=.0025)
-box(.45, CX0, 0, D, Z1-.036, Z1-.019, grout); box(CX0, XR, CY1, D, Z1-.036, Z1-.019, grout)
+for a, b, c, d in solid(.45, XR, 0, D): box(a, b, c, d, Z1-.036, Z1-.019, grout)
 W, PW = .46, .125
 i = 0; x = .45
 while x < XR:
@@ -210,8 +212,9 @@ while x < XR:
         q = clip(clip(clip(clip(q, 0, XR, True), 1, 0, False), 1, D, True), 0, .45, False)
         m = R.choice(wood)
         if q:
-            left = clip(q, 0, CX0, True); plank(left, m)
-            right = clip(clip(q, 0, CX0, False), 1, CY1, False); plank(right, m)
+            mid = clip(clip(q, 0, TX0, False), 0, CX0, True)
+            plank(clip(q, 0, TX0, True), m); plank(clip(mid, 1, TY0, True), m); plank(clip(mid, 1, CY1, False), m)
+            plank(clip(clip(q, 0, CX0, False), 1, CY1, False), m)
         y += PW
     x += W; i += 1
 
@@ -295,7 +298,7 @@ for pts in ([(ex[0]-.055, fy+.0, 1.98), (ex[0]-.055, fy, 2.1), (vx-.03, fy, 2.1)
             [(ex[0]+.035, fy, 1.42), (ex[0]+.035, fy, 1.3), (vx-.17, fy, 1.2)],
             [(vx+.17, fy, vz), (pump2[0], fy+.09, vz), (pump2[0], fy+.09, 1.5)],
             [(pump2[0], fy+.09, 1.58), (pump2[0], fy+.09, 1.8)],
-            [(pump1[0], fy+.09, 1.88), (pump1[0], fy+.09, 2.08), (ux1-.1, fy+.1, 2.08), (ux1-.1, fy+.12, uh)],
+            [(pump1[0], fy+.09, 1.88), (pump1[0], fy+.09, 2.08), (ux1-.1, fy+.1, 2.08)],
             [(vx, fy, vz-.15), (vx, fy, .98), (vx+.2, ty-.2, .9)],
             [(uc-.03, fy+.12, 1.48), (uc-.03, fy+.12, 1.36), (vx+.09, fy+.05, 1.24)]):
     tube(fillet(pts, .05), .024, copper)
@@ -312,21 +315,21 @@ paths["dist"] = [kz(p) for p in ((vx+.17, fy, vz), (pump2[0], fy+.09, vz), (pump
 def run(key, pts, m=redpipe, r=.027):
     paths[key] = fillet(pts); tube(paths[key], r, m)
     for p in (pts[0], pts[-1]): cyl(p, r*1.45, .05, brass, "z")
-yb = D-.07
-# rdc : sortie à droite du module, au ras de la plinthe, puis dans le sol
+def circuit(level, top, head_go, head_back, loop_go, loop_back):
+    """Du module à la saignée, à plat dans le sol, puis plongée vers le serpentin."""
+    z, zr = top-.135, top-(.035 if top else .07)   # étage : vu plus rasant, tuyaux plus hauts
+    for name, head, loop_pts, m in (("_go", head_go, loop_go, redpipe), ("_back", head_back, loop_back, pex)):
+        sx, sy, _ = loop_pts[0]; x = head[-1][0]
+        pts = head + [(x, sy, zr), (CX0-.15, sy, zr), (CX0+.05, sy, z), (sx, sy, z)]
+        paths[level+name] = fillet(pts) + loop_pts[1:]
+        tube(paths[level+name], .027, m)
 g, b = paths.pop("c1_go"), paths.pop("c1_back")
-full = lambda a, z0: [a[0]]
-def circuit(level, top, go_head, back_head, loop_go, loop_back):
-    z = top-.135
-    sx, sy, _ = loop_go[0]; bx, by, _ = loop_back[0]
-    a = go_head + [(3.5, yb, go_head[-1][2]), (3.5, yb, top+.02), (3.5, sy, top+.02), (3.5, sy, z), (sx, sy, z)]
-    c = back_head + [(3.32, yb, back_head[-1][2]), (3.32, yb, top+.02), (3.32, by, top+.02), (3.32, by, z), (bx, by, z)]
-    paths[level+"_go"] = fillet(a) + loop_go[1:]
-    paths[level+"_back"] = fillet(c) + loop_back[1:]
-    tube(paths[level+"_go"], .027, redpipe); tube(paths[level+"_back"], .027, pex)
-circuit("c1", 0., [(ux1, yb-.1, .36), (ux1+.17, yb, .36)], [(ux1, yb-.1, .2), (ux1+.13, yb, .2)], g, b)
+circuit("c1", 0., [(x, uy0+.05, z) for x, z in ((1.97, 1.02), (1.97, .1))],
+        [(x, uy0+.05, z) for x, z in ((1.87, 1.02), (1.87, .14))], g, b)
 g, b = paths.pop("c2_go"), paths.pop("c2_back")
-circuit("c2", Z1, [(1.6, fy+.3, uh*KZ), (1.6, yb, uh*KZ+.12), (1.6, yb, Z1+.36)], [(1.76, fy+.3, uh*KZ), (1.76, yb, uh*KZ+.12), (1.76, yb, Z1+.2)], g, b)
+# étage : montée droite au travers du plafond, puis dans le sol
+circuit("c2", Z1, [(1.72, fy+.1, uh*KZ), (1.72, 1.66, uh*KZ+.14), (1.72, 1.66, Z1-.14)],
+        [(1.52, fy+.1, uh*KZ), (1.52, 1.46, uh*KZ+.14), (1.52, 1.46, Z1-.14)], g, b)
 # liaisons frigorifiques
 for key, z, x_in, zin in (("gaz", .66, .66, 1.62), ("liquide", .48, .74, 1.3)):
     pts = [(-1.02, 1.35, z), (x_in, 1.35, z), (x_in, 2.05, z), (x_in, 2.05, zin), (ux0+.02, 2.05, zin)]

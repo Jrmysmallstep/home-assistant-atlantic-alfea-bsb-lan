@@ -174,7 +174,7 @@ const icon = (name) => {
 };
 
 // Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
-const PHOTO_VERSION = '1.5.29b4';
+const PHOTO_VERSION = '1.5.29b5';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
 const VISUALS = ['schema','maison3d'];
 
@@ -475,7 +475,7 @@ class PacSynoptiqueCard extends HTMLElement {
     if(this._photo){this._photo.hass=hass;return;}
     if(customElements.get(PHOTO_TAG)){
       const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
-      for(const key of ['circuit_1_name','circuit_2_name']) if(this._config[key]) config[key]=this._config[key];
+      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity']) if(this._config[key]) config[key]=this._config[key];
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
       this.shadowRoot.innerHTML='';
@@ -1384,7 +1384,11 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this.shadowRoot.addEventListener('change', event => {
       if (!this._config) return;
       const element=event.target;
-      if (element?.id==='pac-visual-choice') {
+      if (element?.id==='pac-energy-entity') {
+        this._changed('energy_entity',element.value);
+      } else if (element?.id==='pac-power-entity') {
+        this._changed('power_entity',element.value);
+      } else if (element?.id==='pac-visual-choice') {
         if (VISUALS.includes(element.value)) {this._changed('visual',element.value);this._render();}
       } else if (element?.id==='pac-theme-choice') {
         const theme=element.value;
@@ -1411,7 +1415,24 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this._config={...config};
     this._render();
   }
-  set hass(hass) {this._hass=hass;}
+  set hass(hass) {
+    const first=!this._hass;
+    this._hass=hass;
+    if(first&&this._config) this._render();
+  }
+  // Liste des capteurs d'une classe donnée (énergie, puissance), choix vide = automatique.
+  _sensorSelect(id,label,key,deviceClass,auto){
+    const current=this._config?.[key]||'';
+    const safe=text=>String(text).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const list=Object.entries(this._hass?.states||{})
+      .filter(([entity,st])=>entity.startsWith('sensor.')&&(st.attributes?.device_class===deviceClass||entity===current))
+      .map(([entity,st])=>[entity,st.attributes?.friendly_name||entity])
+      .sort((a,b)=>a[1].localeCompare(b[1]));
+    return `<div class="field"><label for="${id}">${label}</label><select id="${id}">
+      <option value="">${auto}</option>${list.map(([entity,name])=>
+        `<option value="${safe(entity)}"${entity===current?' selected':''}>${safe(name)}</option>`).join('')}
+    </select></div>`;
+  }
   _changed(key,value) {
     // Conserve les paramètres additionnels/associations d'entités et la
     // largeur, même s'ils ne sont pas modifiés dans l'éditeur visuel.
@@ -1464,6 +1485,9 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           </select>
           <div class="hint">La maison 3D est aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
         </div>
+        ${visual!=='maison3d'?'':
+          this._sensorSelect('pac-energy-entity','Compteur d’énergie (kWh)','energy_entity','energy','Automatique — énergie totale de la PAC')+
+          this._sensorSelect('pac-power-entity','Puissance électrique (W)','power_entity','power','Aucune')}
         ${visual!=='schema'?'':`<div class="field">
           <label for="pac-theme-choice">Apparence du synoptique</label>
           <select id="pac-theme-choice" aria-label="Apparence du synoptique">

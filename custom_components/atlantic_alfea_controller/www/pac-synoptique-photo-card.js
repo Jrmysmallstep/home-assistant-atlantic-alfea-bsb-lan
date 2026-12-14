@@ -351,6 +351,8 @@ class PacSynoptiqueCard extends HTMLElement {
         else if(it.friendly.endsWith(' '+target)) score=100;
         else if(it.tail===target) score=85;
         else if(it.tail.endsWith(' '+target)) score=75;
+        const param=key.startsWith('curve')&&it.fromAlfea?/^(\d+) - /.exec(label)?.[1]:null;
+        if(!score && param && new RegExp(`(^|[_ ])${param}([_ ]|$)`).test(it.tail)) score=60;
         if(score && it.fromAlfea) score+=5;
         if(score>max){max=score;winner=it.id;}
       }
@@ -919,16 +921,17 @@ class PacSynoptiqueCard extends HTMLElement {
       if(configured && states[configured]) return configured;
       return Object.keys(states).find(id=>id.startsWith('sensor.') && id.endsWith(suffix))||null;
     };
-    return {
-      circuits:find(this._config?.energy_circuits_entity,'_c1_c2_energie_consommee'),
-      ecs:find(this._config?.energy_ecs_entity,'_ecs_energie_consommee')
-    };
+    const circuits=find(this._config?.energy_circuits_entity,'_c1_c2_energie_consommee');
+    const ecs=find(this._config?.energy_ecs_entity,'_ecs_energie_consommee');
+    if(circuits||ecs) return {circuits,ecs};
+    const total=find(this._config?.energy_entity,'_pac_energie_utilisee_bsb');
+    return {circuits:total,ecs:null,single:Boolean(total)};
   }
   _ensureGraphs(){
     if(this._graphsLoading || Date.now()-this._graphsLast<300000) return;
     const ids=this._energySplitIds();
     if(!ids.circuits && !ids.ecs){
-      this._graphs={error:'Capteurs « C1+C2 / ECS - Énergie consommée » introuvables (intégration ≥ 1.5.42).'};
+      this._graphs={error:'Aucun compteur d’énergie : choisissez-en un dans le menu de la carte.'};
       return;
     }
     this._graphsLoading=true;
@@ -979,6 +982,7 @@ class PacSynoptiqueCard extends HTMLElement {
     this._render();
   }
   _energyChartHtml(title,subtitle,rows,kind){
+    const single=Boolean(this._graphs?.ids?.single);
     const fmt=(v,d=1)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
     const sum=key=>rows.reduce((t,r)=>t+r[key],0);
     const circuits=sum('circuits'), ecs=sum('ecs'), total=circuits+ecs;
@@ -993,7 +997,7 @@ class PacSynoptiqueCard extends HTMLElement {
       const when=kind==='hour'
         ? `${String(r.start.getHours()).padStart(2,'0')}:00–${String(r.start.getHours()+1).padStart(2,'0')}:00`
         : r.start.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-      const tip=`${when}\nC1+C2 : ${fmt(r.circuits,3)} kWh\nECS : ${fmt(r.ecs,3)} kWh\nTotal : ${fmt(t,3)} kWh`;
+      const tip=single?`${when}\nPAC : ${fmt(t,3)} kWh`:`${when}\nC1+C2 : ${fmt(r.circuits,3)} kWh\nECS : ${fmt(r.ecs,3)} kWh\nTotal : ${fmt(t,3)} kWh`;
       const value=kind==='day' && t>0?`<strong>${fmt(t,digits)}</strong>`:'<strong></strong>';
       const cls=['eg-col',r.current?'is-now':'',r.future?'is-future':''].filter(Boolean).join(' ');
       return `<div class="${cls}" title="${html(tip)}">${value}<div class="eg-track">`+
@@ -1007,7 +1011,7 @@ class PacSynoptiqueCard extends HTMLElement {
         <div><span class="eg-title">${html(title)}</span><small>${html(subtitle)}</small></div>
         <div class="eg-total"><b>${fmt(total,digits)}</b><small>kWh</small></div>
       </header>
-      <div class="eg-legend">
+      <div class="eg-legend"${single?' style="display:none"':''}>
         <span><i class="eg-dot eg-circ"></i>C1+C2 <b>${fmt(circuits,digits)}</b></span>
         <span><i class="eg-dot eg-ecs"></i>ECS <b>${fmt(ecs,digits)}</b></span>
         <span class="eg-share"><span class="eg-share-bar"><span style="width:${100-share}%"></span></span>${100-share}% / ${share}%</span>
@@ -1023,7 +1027,7 @@ class PacSynoptiqueCard extends HTMLElement {
     return `<div class="eg-wrap">
       ${this._energyChartHtml('Consommation quotidienne','7 derniers jours',graph.days,'day')}
       ${this._energyChartHtml('Aujourd’hui heure par heure',`mise à jour ${now}`,graph.hours,'hour')}
-      <p class="eg-note">Compteur global réparti par l’intégration : ECS pendant une charge ECS (8003), sinon C1+C2.</p>
+      <p class="eg-note">${graph.ids.single?'Compteur total de la PAC (chauffage et eau chaude confondus).':'Compteur global réparti par l’intégration : ECS pendant une charge ECS (8003), sinon C1+C2.'}</p>
     </div>`;
   }
   // loi d'eau : capteur MQTT BSB-LAN s'il est publié, sinon valeur lue par l'intégration (/JQ toutes les 6 h)
@@ -2567,7 +2571,7 @@ if(!customElements.get(TAG)) customElements.define(TAG,PacSynoptiqueCard);
 /* pac-synoptique-photo-card — synoptique photo Alfea Duo (calques lumineux + flux animés)
  * Généré par build_card.py — ne pas éditer FLOWS à la main (relancer build_flows.py + build_card.py)
  */
-const VERSION = "2.5.9-3d2";
+const VERSION = "2.5.9-3d4";
 const FLOWS = {"width": 2048, "height": 1152, "flows": {"frigo_gaz": {"layer": "frigo", "color": "#c06bff", "d": "M560,822 L727,822 M850,779 L870,779 L870,525 L888,522"}, "frigo_liquide": {"layer": "frigo", "color": "#3ff2ff", "d": "M882,805 L847,805 M728,855 L560,855"}, "c1_depart": {"layer": "c1", "color": "#ff5a2a", "d": "M950,286 L950,270 L1579,270 L1579,613 L1604,613"}, "c1_retour": {"layer": "c1", "color": "#3aa0ff", "d": "M1604,716 L1564,716 L1564,289 L1061,289"}, "c2_depart": {"layer": "c2", "color": "#ff5a2a", "d": "M1062,306 L1331,306 L1331,659 L1440,659 M1387,659 L1387,809 M1433,659 L1433,809"}, "c2_retour": {"layer": "c2", "color": "#3aa0ff", "d": "M1374,809 L1374,706 M1419,809 L1419,706 L1313,706 L1313,324 L1070,324"}}, "pulses": {}, "anchors": {"ext_temp": [370, 625], "pac_depart": [1210, 248], "pac_retour": [1210, 345], "ecs_ballon": [966, 560], "c1_ambiance": [1735, 560], "c2_ambiance": [1700, 840], "compresseur": [305, 905]}};
 // Décor « maison à étage » (layout: etage) : dessin 3D en coupe (tools/generer_decor_3d.py).
 // RDC = circuit 1, étage = circuit 2 ; image 1600 x 1200.
@@ -2581,13 +2585,13 @@ const ETAGE = { width: 1600, height: 1200, path: "/alfea-synoptique/pac_synoptiq
     ["module", "prim", "M746,787 L746,803 L778,816 L803,816"],
     ["ecs_serpentin", "ecs", "M803,816 L803,844 L832,857 L847,862 L843,867 L838,869 L832,871 L825,873 L816,874 L807,874 L798,875 L790,874 L782,873 L776,872 L772,871 L769,869 L772,864 L777,862 L783,861 L790,860 L798,860 L807,860 L816,860 L824,862 L832,863 L838,865 L843,867 L846,870 L846,875 L843,877 L838,880 L832,882 L825,883 L816,884 L807,885 L798,885 L790,884 L782,884 L776,882 L772,881 L769,879 L772,874 L777,872 L783,871 L790,870 L798,870 L807,870 L816,870 L824,872 L832,873 L838,875 L843,877 L846,880 L846,885 L843,887 L838,890 L832,892 L825,893 L816,894 L807,895 L798,895 L790,895 L782,894 L776,893 L772,891 L769,889 L772,884 L777,882 L783,881 L790,880 L798,880 L807,880 L816,880 L824,882 L832,883 L838,885 L843,887 L846,890 L846,895 L843,898 L838,900 L832,902 L825,904 L816,905 L807,905 L798,905 L790,905 L782,904 L776,903 L772,901 L769,899 L772,894 L777,892 L783,891 L790,890 L798,890 L807,890 L816,891 L824,892 L832,893 L838,895 L843,897 L846,900 L846,905 L843,908 L838,910 L832,912 L825,914 L816,915 L807,916 L798,916 L790,915 L782,914 L776,913 L772,911 L769,910 L772,904 L777,902 L783,901 L790,900 L798,900 L807,900 L816,901 L824,902 L832,903 L838,905 L843,908 L846,910 L846,915 L843,918 L838,920 L832,922 L825,924 L816,925 L807,926 L798,926 L790,925 L782,924 L776,923 L772,922 L769,920 L769,916 L772,914 L777,912 L783,911 L790,910 L798,910 L807,910 L816,911 L824,912 L832,913 L838,915 L843,918 L846,920 L846,926 L843,928 L838,930 L832,932 L825,934 L816,935 L807,936 L798,936 L790,936 L782,935 L776,933 L772,932 L769,930 L769,926 L772,924 L777,922 L783,921 L790,920 L798,920 L807,920 L816,921 L824,922 L832,923 L838,925 L843,928 L846,930 L847,933"],
     ["dist", "go", "M828,816 L870,812 L870,734 L870,724 L870,698 L887,697"],
-    ["c1", "go", "M900,896 L913,894 L916,893 L920,892 L924,892 L928,892 L932,892 L936,891 L1096,891 L1100,892 L1103,893 L1106,895 L1107,897 L1108,900 L1109,904 L1109,927 L1109,931 L1109,938 L1110,943 L1122,983 L1122,987 L1123,992 L1123,999 L1124,1006 L1128,1010 L1135,1011 L1191,1011 L1496,1011 L1556,1105 L1225,1105 L1199,1035 L1450,1035 L1475,1078 L1279,1078 L1271,1060 L1365,1060 L1372,1072"],
-    ["c1", "back", "M1372,1072 L1308,1072 L1305,1065 L1436,1065 L1426,1047 L1235,1047 L1252,1092 L1515,1092 L1473,1023 L1195,1023 L1111,1023 L1104,1021 L1101,1018 L1099,1011 L1099,1004 L1099,998 L1098,995 L1084,945 L1083,941 L1083,935 L1083,927 L1082,923 L1081,920 L1080,918 L1077,916 L1074,915 L1070,914 L930,914 L922,915 L918,915 L912,916 L900,920"],
-    ["c2", "go", "M836,671 L836,654 L836,648 L836,641 L836,632 L836,466 L836,462 L837,459 L839,457 L842,455 L845,454 L849,454 L1096,454 L1100,454 L1103,455 L1106,457 L1107,459 L1108,462 L1109,466 L1109,489 L1109,493 L1109,500 L1110,504 L1122,527 L1123,532 L1123,537 L1123,544 L1126,550 L1131,552 L1191,553 L1496,553 L1556,607 L1225,607 L1199,566 L1450,566 L1475,592 L1279,592 L1271,581 L1365,581 L1372,588"],
-    ["c2", "back", "M1372,588 L1308,588 L1305,584 L1436,584 L1426,574 L1235,574 L1252,599 L1515,599 L1473,559 L1195,559 L1111,559 L1104,558 L1101,554 L1100,551 L1099,544 L1099,538 L1098,534 L1084,505 L1083,500 L1083,493 L1083,489 L1082,486 L1081,482 L1080,480 L1077,478 L1074,477 L1070,476 L872,476 L868,477 L865,478 L862,480 L860,482 L859,486 L859,489 L859,632 L859,637 L859,644 L859,651 L860,671"],
+    ["c1", "go", "M892,825 L892,948 L892,953 L892,957 L892,961 L892,965 L892,969 L892,973 L893,989 L893,993 L894,996 L896,998 L899,1000 L903,1001 L907,1001 L1125,1001 L1129,1001 L1134,1002 L1138,1002 L1142,1003 L1147,1004 L1151,1005 L1158,1008 L1161,1008 L1165,1009 L1168,1010 L1172,1011 L1176,1011 L1191,1011 L1496,1011 L1556,1105 L1225,1105 L1199,1035 L1450,1035 L1475,1078 L1279,1078 L1271,1060 L1365,1060 L1372,1072"],
+    ["c1", "back", "M1372,1072 L1308,1072 L1305,1065 L1436,1065 L1426,1047 L1235,1047 L1252,1092 L1515,1092 L1473,1023 L1195,1023 L1184,1023 L1176,1022 L1172,1022 L1169,1021 L1165,1020 L1161,1019 L1155,1017 L1150,1016 L1146,1015 L1142,1014 L1137,1013 L1133,1013 L1128,1013 L893,1013 L888,1013 L885,1012 L882,1010 L879,1006 L877,966 L877,959 L877,951 L877,947 L877,942 L877,825"],
+    ["c2", "go", "M854,679 L855,676 L856,670 L856,662 L856,561 L856,556 L856,551 L856,546 L856,541 L859,538 L864,538 L1125,538 L1129,538 L1134,538 L1138,539 L1142,540 L1146,542 L1150,544 L1158,548 L1162,549 L1165,550 L1168,551 L1172,552 L1176,552 L1191,553 L1496,553 L1556,607 L1225,607 L1199,566 L1450,566 L1475,592 L1279,592 L1271,581 L1365,581 L1372,588"],
+    ["c2", "back", "M1372,588 L1308,588 L1305,584 L1436,584 L1426,574 L1235,574 L1252,599 L1515,599 L1473,559 L1195,559 L1184,559 L1176,559 L1172,558 L1169,557 L1165,556 L1162,554 L1154,550 L1150,548 L1146,547 L1141,546 L1137,545 L1133,544 L1128,544 L834,544 L829,545 L827,548 L826,552 L826,558 L826,563 L826,568 L826,670 L826,675 L826,681 L825,679"],
   ],
   // [x%, y%, largeur%, "b" = y mesuré depuis le bas]
-  positions: { pac: [59, 25, 19, "b"], ecs: [45, 1.5, 17, "b"], ext: [12, 33.8, 17, "b"], c1: [80, 21.2, 18.5, "b"], c2: [80, 58.6, 18.5, "b"] } };
+  positions: { pac: [59, 25, 19, "b"], ecs: [12, 0.8, 17, "b"], ext: [12, 33.8, 17, "b"], c1: [80, 21.2, 18.5, "b"], c2: [80, 58.6, 18.5, "b"] } };
 const isEtage = (c) => c.layout === "etage";
 const DEFAULT_ENTITIES = {};  // tout est résolu depuis l'appareil PAC (ou surchargé par config.entities)
 // ---------- résolution des entités depuis l'appareil PAC (intégration atlantic_alfea_controller) ----------
@@ -2601,6 +2605,7 @@ const DEVICE_MATCH = {  // clé : [domaine, suffixe de l'entity_id] parmi les en
   c2_climate: ["climate", ["_c2_circuit_2", "_circuit_2"]], c2_pump: ["binary_sensor", "_c2_circulateur"], c2_etat: ["sensor", ["_c2_etat_actuel", "_circuit_2_etat_actuel"]],
   ecs_temp: ["sensor", ["_ecs_t_ballon", "_ecs_temperature_ballon"]], ecs_confort: ["sensor", ["_ecs_t_confort", "_ecs_consigne_nominale"]], ecs_heater: ["water_heater", "_eau_chaude_sanitaire"],
   ecs_pump: ["binary_sensor", "_ecs_pompe"], ecs_appoint: ["binary_sensor", "_ecs_appoint_electrique"], ecs_etat: ["sensor", "_ecs_etat"],
+  energy: ["sensor", "_pac_energie_utilisee_bsb"],
   ecs_cop: ["sensor", "_ecs_cop_session"], ecs_energie: ["sensor", "_ecs_energie_consommee"],
   install_cfg: ["sensor", "_installation_configuration"],
 };

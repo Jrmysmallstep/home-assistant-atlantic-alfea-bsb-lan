@@ -10,7 +10,17 @@ Elle s'adresse aux personnes qui souhaitent suivre leur installation au quotidie
 
 ## 📸 Aperçu
 
-![Aperçu du synoptique Atlantic Alféa : compresseur, PAC, circuits RDC/étage et eau chaude sanitaire](docs/images/pac-synoptique-apercu.svg)
+La carte **PAC Synoptique** propose deux visuels, au choix dans son menu (**Visuel de la carte**).
+
+**Schéma** : vue d'ensemble de la PAC, des circuits et de l'ECS.
+
+![Visuel Schéma : compresseur, PAC, circuits RDC/étage et eau chaude sanitaire](docs/images/pac-synoptique-apercu.svg)
+
+**Maison 3D** : maison en coupe (RDC et étage), jour et nuit, avec les circuits qui passent dans le sol et les cadres d'informations reliés à vos entités.
+
+![Visuel Maison 3D de jour, en chauffage](docs/images/maison-3d-jour.jpg)
+
+![Visuel Maison 3D de nuit, en rafraîchissement](docs/images/maison-3d-nuit.jpg)
 
 *Illustration avec des valeurs fictives. Les données réelles proviennent des entités de votre installation.*
 

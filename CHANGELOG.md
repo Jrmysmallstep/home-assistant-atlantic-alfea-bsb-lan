@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.31b2 (pré-version) — Dégivrage détecté correctement
+
+- Nouveau capteur « PAC - Dégivrage en cours » : actif quand l'état général de la
+  PAC (BSB 8006) indique un dégivrage. L'entrée DI6 (BSB 7728) ne passait jamais
+  à « on » lors des vrais dégivrages ; elle reste disponible en diagnostic.
+- Les deux cartes (synoptique et maison 3D) affichent la pastille « Dégivrage » et
+  l'animation de givre à partir de ce capteur.
+- L'alerte d'écart de température de départ est suspendue pendant un dégivrage.
+
 ## 1.5.31b1 (pré-version) — Alerte BSB-LAN dans les réparations
 
 - Quand la passerelle BSB-LAN est hors ligne, une alerte apparaît aussi dans

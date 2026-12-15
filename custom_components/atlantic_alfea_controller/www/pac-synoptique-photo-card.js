@@ -19,7 +19,7 @@ const FIELDS = {
   outdoor:         ['sensor','PAC - T. extérieure'],
   compressor:      ['binary_sensor','COMP - État'],
   modulation:      ['sensor','COMP - Modulation'],
-  defrost:         ['binary_sensor','PAC - Dégivrage DI6'],
+  defrost:         ['binary_sensor','PAC - Dégivrage en cours'],
   flow:            ['sensor','PAC - T. départ'],
   returnTemp:      ['sensor','PAC - T. retour'],
   targetFlow:      ['sensor','PAC - T. départ cible'],
@@ -1425,7 +1425,7 @@ class PacSynoptiqueCard extends HTMLElement {
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,0)).join(''));
     const diagPac=this._diagGroup('PAC / circuit hydraulique commun',[
       ['État général','pacState',''],['Température extérieure','outdoor','°C'],
-      ...(this._config.track_energy===false?[]:[['Énergie électrique totale cumulée','energy','kWh']]),['Dégivrage DI6','defrost',''],
+      ...(this._config.track_energy===false?[]:[['Énergie électrique totale cumulée','energy','kWh']]),['Dégivrage en cours','defrost',''],
       ['Horloge PAC','clockTime','']
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,unit==='kWh'?0:1)).join(''));
     const diagCircs=this._diagGroup('Circuits 1 & 2 / programmation',[
@@ -2599,7 +2599,7 @@ const DEFAULT_ENTITIES = {};  // tout est résolu depuis l'appareil PAC (ou surc
 const PAC_PLATFORM = "atlantic_alfea_controller";
 const DEVICE_MATCH = {  // clé : [domaine, suffixe de l'entity_id] parmi les entités de l'appareil choisi
   ext_temp: ["sensor", ["_pac_t_exterieure", "_pac_temperature_exterieure"]], comp: ["binary_sensor", ["_comp_etat", "_compresseur_etat"]], comp_mod: ["sensor", ["_comp_modulation", "_compresseur_modulation"]],
-  degivrage: ["binary_sensor", ["_pac_degivrage_di6", "_pac_entree_degivrage_di6"]], pac_etat: ["sensor", ["_pac_etat", "_pac_etat_general"]], mode: ["select", "_mode_global"],
+  degivrage: ["binary_sensor", ["_pac_degivrage_en_cours", "_pac_degivrage_di6", "_pac_entree_degivrage_di6"]], pac_etat: ["sensor", ["_pac_etat", "_pac_etat_general"]], mode: ["select", "_mode_global"],
   installation: ["sensor", "_installation_etat"], depart: ["sensor", ["_pac_t_depart", "_pac_temperature_depart"]], retour: ["sensor", ["_pac_t_retour", "_pac_temperature_retour"]],
   depart_cible: ["sensor", ["_pac_t_depart_cible", "_pac_consigne_depart"]], v3v: ["sensor", "_v3v_commande"],
   c1_climate: ["climate", ["_c1_circuit_1", "_circuit_1"]], c1_pump: ["binary_sensor", ["_c1_circulateur", "_pompe_primaire_qx1"]], c1_etat: ["sensor", ["_c1_etat_actuel", "_circuit_1_etat_actuel"]],
@@ -3632,7 +3632,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     pic?.classList.toggle("dhw", ecsMode);
     const v3vRow = r.getElementById("x_v3v");
     if (v3vRow) v3vRow.textContent = ecsMode ? "Ballon ECS" : cooling ? "Froid" : "Chauffage";
-    const defrost = this._on("degivrage") || f.defrost;
+    const defrost = this._on("degivrage") || f.defrost || /d[ée]givr/i.test(this._v("pac_etat") || "");
     // C1 = circuit direct : son « circulateur » est souvent un relais partagé (QX1) qui suit aussi la
     // charge ECS. Il ne compte que si le circuit est en service et que la V3V n'est pas sur l'ECS.
     const c1Off = this._v("c1_climate") === "off";

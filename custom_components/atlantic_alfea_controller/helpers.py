@@ -330,6 +330,22 @@ def generator_is_cooling(value: str | None) -> bool | None:
     )
 
 
+def generator_is_defrosting(value: str | None) -> bool | None:
+    """Return whether BSB 8006 reports an active defrost cycle.
+
+    The digital input 7728 (« Dégivrage DI6 ») stays off during real defrosts on
+    the reference installation, whereas the general state (8006) reads
+    « Dégivrage actif ». ``None`` means the state is unknown.
+    """
+    if value is None:
+        return None
+    _code, text = split_bsb_status(value)
+    normalized = (text or value).strip().lower()
+    if not normalized:
+        return None
+    return "dégivr" in normalized or "degivr" in normalized
+
+
 def round_temperature_step(value: float, step: float = 0.5) -> float:
     """Round a requested target temperature to the configured UI step."""
     return round(round(value / step) * step, 1)

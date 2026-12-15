@@ -33,6 +33,7 @@ from .ecs_heater_json import heater_state
 from .helpers import (
     dhw_charge_requested,
     generator_is_cooling,
+    generator_is_defrosting,
     source_entity,
     state_float,
     state_is_on,
@@ -255,9 +256,11 @@ class AlfeaRuntimeMonitor:
             self.hass,
             source_entity(self.hass, self.entry, "compressor_state", 8400),
         )
-        # BSB 7728 is the diagnostic input “Dégivrage DI6”, not a reliable
-        # indication that a complete defrost cycle is currently running.
-        defrost = None
+        # BSB 7728 (« Dégivrage DI6 ») stays off during real defrosts; the
+        # general state (8006) reports « Dégivrage actif » instead.
+        defrost = generator_is_defrosting(
+            state_value(self.hass, source_entity(self.hass, self.entry, "pac_state", 8006))
+        )
         self.dhw_charging = self._is_dhw_charging()
 
         previous_known = self._last_known_compressor

@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 
 from .clock import clock_offset_seconds, clock_source_ids, clock_source_is_fresh
 from .const import CLOCK_DESYNC_THRESHOLD_SECONDS, DOMAIN
-from .helpers import circuit_pump_is_on, source_entity, split_bsb_status, state_is_on, state_value, track_entities
+from .helpers import circuit_pump_is_on, generator_is_defrosting, source_entity, split_bsb_status, state_is_on, state_value, track_entities
 from .runtime import AlfeaRuntimeMonitor
 from .ecs_heater_json import heater_state, json_enabled
 
@@ -59,6 +59,7 @@ async def async_setup_entry(
                 EntityCategory.DIAGNOSTIC,
             )
         )
+    entities.append(AlfeaDefrostBinarySensor(hass, entry))
     if entry.data.get("dhw_electric_heater") or json_enabled(entry):
         entities.append(
             AlfeaEcsHeaterBinarySensor(hass, entry)
@@ -191,6 +192,40 @@ class AlfeaBinaryProxy(BinarySensorEntity):
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(track_entities(self.hass, [self._source], self.async_write_ha_state))
+
+
+class AlfeaDefrostBinarySensor(BinarySensorEntity):
+    """Defrost cycle in progress, derived from the general state (BSB 8006).
+
+    Nothing extra is read from the heat pump: the text of the existing
+    « PAC - État » entity is evaluated.
+    """
+
+    _attr_has_entity_name = True
+    _attr_device_class = BinarySensorDeviceClass.RUNNING
+    _attr_icon = "mdi:snowflake-melt"
+    _attr_name = "PAC - Dégivrage en cours"
+    _attr_should_poll = False
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+        self.hass = hass
+        self._entry = entry
+        self._attr_unique_id = f"{entry.entry_id}_defrost_active"
+        self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, entry.entry_id)})
+
+    def _source(self) -> str | None:
+        return source_entity(self.hass, self._entry, "pac_state", 8006)
+
+    @property
+    def is_on(self) -> bool | None:
+        return generator_is_defrosting(state_value(self.hass, self._source()))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int | str | None]:
+        return {"parametre_bsb": 8006, "etat_general": state_value(self.hass, self._source())}
+
+    async def async_added_to_hass(self) -> None:
+        self.async_on_remove(track_entities(self.hass, [self._source()], self.async_write_ha_state))
 
 
 class AlfeaEcsHeaterBinarySensor(AlfeaBinaryProxy):

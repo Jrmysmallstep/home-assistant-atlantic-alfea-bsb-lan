@@ -17,7 +17,7 @@ const FIELDS = {
   outdoor:         ['sensor','PAC - T. extérieure'],
   compressor:      ['binary_sensor','COMP - État'],
   modulation:      ['sensor','COMP - Modulation'],
-  defrost:         ['binary_sensor','PAC - Dégivrage DI6'],
+  defrost:         ['binary_sensor','PAC - Dégivrage en cours'],
   flow:            ['sensor','PAC - T. départ'],
   returnTemp:      ['sensor','PAC - T. retour'],
   targetFlow:      ['sensor','PAC - T. départ cible'],
@@ -174,7 +174,7 @@ const icon = (name) => {
 };
 
 // Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
-const PHOTO_VERSION = '1.5.31b1';
+const PHOTO_VERSION = '1.5.31b2';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
 const VISUALS = ['schema','maison3d'];
 
@@ -587,7 +587,7 @@ class PacSynoptiqueCard extends HTMLElement {
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,0)).join(''));
     const diagPac=this._diagGroup('PAC / circuit hydraulique commun',[
       ['État général','pacState',''],['Température extérieure','outdoor','°C'],
-      ['Énergie électrique totale cumulée','energy','kWh'],['Dégivrage DI6','defrost',''],
+      ['Énergie électrique totale cumulée','energy','kWh'],['Dégivrage en cours','defrost',''],
       ['Horloge PAC','clockTime','']
     ].map(([name,key,unit])=>this._detailRow(name,key,unit,unit==='kWh'?0:1)).join(''));
     const diagCircs=this._diagGroup('Circuits 1 & 2 / programmation',[

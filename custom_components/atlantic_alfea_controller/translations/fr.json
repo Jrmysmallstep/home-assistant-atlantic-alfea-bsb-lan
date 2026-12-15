@@ -44,5 +44,11 @@
         }
       }
     }
+  },
+  "issues": {
+    "bsb_lan_offline": {
+      "title": "Passerelle BSB-LAN hors ligne",
+      "description": "La passerelle BSB-LAN ne répond plus depuis {since} : les valeurs sont figées ou absentes et les commandes ne peuvent pas être envoyées. Vérifiez l'alimentation et le Wi-Fi de la passerelle, ainsi que le courtier MQTT. Cette notification disparaît toute seule au retour de la passerelle."
+    }
   }
 }

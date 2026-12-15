@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.31b1 (pré-version) — Alerte BSB-LAN dans les réparations
+
+- Quand la passerelle BSB-LAN est hors ligne, une alerte apparaît aussi dans
+  Paramètres → Système → Réparations (avec l'heure du début) et disparaît
+  seule au retour de la passerelle.
+
 ## 1.5.30 — Maison 3D : affichage et lisibilité
 
 - Maison 3D : « Consommation énergétique » et « Loi d'eau » se masquent chacune séparément dans le menu.

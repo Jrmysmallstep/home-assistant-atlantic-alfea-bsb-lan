@@ -11,6 +11,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
@@ -448,11 +449,36 @@ class AlfeaBsbOfflineBinarySensor(BinarySensorEntity):
         since = self._offline_since()
         return {"hors_ligne_depuis": since.isoformat() if since else None}
 
+    @property
+    def _issue_id(self) -> str:
+        return f"bsb_lan_offline_{self._entry.entry_id}"
+
+    @callback
+    def _sync_repair_issue(self) -> None:
+        """Show a native Home Assistant repair notice while the gateway is offline."""
+        since = self._offline_since()
+        if self.is_on and since is not None:
+            ir.async_create_issue(
+                self.hass, DOMAIN, self._issue_id,
+                is_fixable=False, severity=ir.IssueSeverity.ERROR,
+                translation_key="bsb_lan_offline",
+                translation_placeholders={
+                    "since": dt_util.as_local(since).strftime("%d/%m %H:%M")},
+            )
+        else:
+            ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+
+    @callback
+    def _delete_repair_issue(self) -> None:
+        ir.async_delete_issue(self.hass, DOMAIN, self._issue_id)
+
     @callback
     def _refresh(self, _now=None) -> None:
         self.async_write_ha_state()
+        self._sync_repair_issue()
 
     async def async_added_to_hass(self) -> None:
         self.async_on_remove(
             async_track_time_interval(self.hass, self._refresh, timedelta(seconds=30))
         )
+        self.async_on_remove(self._delete_repair_issue)

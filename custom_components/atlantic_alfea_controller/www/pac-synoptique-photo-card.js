@@ -3264,8 +3264,8 @@ class PacSynoptiquePhotoCard extends HTMLElement {
 <style>
   :host { display:block; --glass: rgba(14,18,26,.62); --line: rgba(255,255,255,.12); --txt:#f3f5f8; --mut:#9aa4b2;
           --hot:#ff5a2a; --cold:#3aa0ff; --ok:#3ddc84; --warn:#ffb020; }
-  ha-card { overflow:hidden; background:#0b0e13; color:var(--txt); font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); }
-  .top { display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  ha-card { overflow:hidden; background:#0b0e13 !important; background-color:#0b0e13 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; --ha-card-background:#0b0e13; --card-background-color:#0b0e13; color:var(--txt); font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); }
+  .top { background:#0b0e13; color:var(--txt); display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
   .top .t { font-size:20px; font-weight:600; } .top .st { color:var(--mut); font-size:15px; }
   .top .sp { flex:1 }
   .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600;
@@ -3709,7 +3709,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     $("x_pw").textContent = isNaN(pw) ? "—" : `${Math.round(pw).toLocaleString("fr-FR")} W`;
     // sans compteur (carte ou options de l'intégration) : lignes masquées plutôt que « — »
     const elec = this._config.track_energy !== false;
-    $("p_power").style.display = elec ? "" : "none";
+    $("p_power").style.display = elec && this._e.power ? "" : "none";
     $("x_pwr").style.display = elec && this._e.power ? "" : "none";
     $("x_enr").style.display = elec && this._e.energy ? "" : "none";
     if (elec) this._energyToday();

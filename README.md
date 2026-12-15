@@ -6,7 +6,7 @@ Cette intégration communautaire relie **Home Assistant** à une **pompe à chal
 
 Elle s'adresse aux personnes qui souhaitent suivre leur installation au quotidien, ajuster certaines consignes et mieux comprendre le fonctionnement de leur PAC, **sans remplacer son programmateur d'origine**.
 
-**Version stable : V1.5.29** · **Synoptique : V2.9.7** · Projet non officiel
+**Version stable : V1.5.30** · **Synoptique : V2.9.7** · Projet non officiel
 
 ## 📸 Aperçu
 
@@ -64,7 +64,12 @@ Les horaires peuvent être visualisés dans le synoptique ou dans la carte dédi
 
 **Important : les programmes horaires sont en lecture seule.** Home Assistant ne réécrit pas les plages horaires de la PAC. Leur actualisation est déclenchée manuellement et utilise l'interface HTTP JSON de BSB-LAN, sans ajouter 35 paramètres à la liste MQTT.
 
-## 🚀 Nouveautés de la V1.5.29
+## 🚀 Nouveautés de la V1.5.30
+
+- Maison 3D : sections « Consommation énergétique » et « Loi d'eau » masquables séparément, pastille « W » cachée sans capteur de puissance, carte toujours sombre et lisible.
+- Nouvelle section **Paramètres MQTT de l'installation de référence**.
+
+### Évolutions de la V1.5.29
 
 - **Visuel « Maison 3D »** (RDC et étage, jour/nuit), à choisir dans le menu de la carte, avec une taille adaptée à l'écran et un suivi électrique désactivable.
 - **Loi d'eau** lue en HTTP sur BSB-LAN (option **Adresse BSB-LAN JSON**), sans ajout à la liste MQTT.
@@ -208,7 +213,7 @@ Ces numéros viennent de l'installation de référence : vérifiez-les sur votre
 Dans **Paramètres → Tableaux de bord → Ressources**, ajoutez une ressource de type **Module JavaScript** ou modifiez l'URL de l'ancienne ressource, puis rechargez la page :
 
 ```text
-/alfea-synoptique/pac-synoptique-card.js?v=1.5.29
+/alfea-synoptique/pac-synoptique-card.js?v=1.5.30
 ```
 
 Puis ajoutez une carte via l'éditeur visuel, ou utilisez :
@@ -229,7 +234,7 @@ La carte propose les orientations automatique, paysage et portrait, ainsi que le
 Ajoutez une seconde ressource **Module JavaScript** :
 
 ```text
-/alfea-synoptique/pac-programmes-card.js?v=1.5.29
+/alfea-synoptique/pac-programmes-card.js?v=1.5.30
 ```
 
 Puis créez une carte manuelle :

@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.30b1 (pré-version) — Maison 3D : affichage et lisibilité
+## 1.5.30 — Maison 3D : affichage et lisibilité
 
 - Maison 3D : « Consommation énergétique » et « Loi d'eau » se masquent chacune séparément dans le menu.
 - Maison 3D : la pastille « — W » n'apparaît plus sans capteur de puissance.

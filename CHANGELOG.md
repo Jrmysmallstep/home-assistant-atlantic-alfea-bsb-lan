@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.30b1 (pré-version) — Maison 3D : affichage et lisibilité
+
+- Maison 3D : « Consommation énergétique » et « Loi d'eau » se masquent chacune séparément dans le menu.
+- Maison 3D : la pastille « — W » n'apparaît plus sans capteur de puissance.
+- Maison 3D : en-tête et fond de la carte toujours sombres, texte lisible avec un thème clair ou transparent.
+- README : liste des paramètres MQTT de l'installation de référence.
+
 ## 1.5.29 — Maison 3D, alerte BSB-LAN et fiabilité
 
 Version stable : reprend les pré-versions 1.5.28b1 et 1.5.29b1 à b7.

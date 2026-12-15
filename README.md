@@ -126,6 +126,65 @@ Les disponibilités et les réactions des commandes dépendent du modèle, du r�
 
 D'autres PAC Atlantic Alféa ou régulateurs Siemens RVS pourraient fonctionner, **sans garantie de compatibilité** : les numéros de paramètres et leurs significations peuvent varier.
 
+## 📡 Paramètres MQTT de l'installation de référence
+
+Atlantic Alféa Extensa Duo, régulateur RVS21.831F, deux circuits plancher, ECS avec vanne 3 voies (Q3). Dans la configuration MQTT de BSB-LAN, activez la découverte Home Assistant et ajoutez les numéros de paramètres ci-dessous à la liste publiée. Les paramètres marqués **obligatoire** sont indispensables à l'ajout de l'intégration ; les autres activent des entités ou des fonctions précises et peuvent être retirés si la liste est pleine.
+
+**Obligatoires (10)**
+
+| Paramètre | Rôle |
+| --- | --- |
+| `700` / `1000` | Mode chauffage circuit 1 / circuit 2 |
+| `710` / `1010` | Consigne Confort chauffage C1 / C2 |
+| `901` / `1201` | Mode rafraîchissement C1 / C2 |
+| `902` / `1202` | Consigne Confort rafraîchissement C1 / C2 |
+| `8740` / `8770` | Température ambiante C1 / C2 |
+
+**Recommandés**
+
+| Paramètre | Rôle |
+| --- | --- |
+| `712` / `1012` | Consigne Réduit chauffage C1 / C2 |
+| `903` / `1203` | Consigne Réduit rafraîchissement C1 / C2 |
+| `8741` / `8771` | Consigne effective C1 / C2 |
+| `8744` / `8774` | Départ cible chauffage C1 / C2 (non mesuré) |
+| `8000` / `8001` | État chauffage C1 / C2 |
+| `8004` / `8025` | État rafraîchissement C1 / C2 |
+| `9031` / `8760` | Circulateur C1 (relais QX1) / C2 : retour MQTT direct |
+| `8006` | État général de la PAC |
+| `8400` | État du compresseur |
+| `8413` | Modulation du compresseur |
+| `8410` / `8412` / `8411` | Température de retour / de départ / consigne de départ |
+| `8700` | Température extérieure |
+| `7728` | Dégivrage |
+| `3113` | Énergie électrique totale (graphes de consommation) |
+
+**Eau chaude sanitaire**
+
+| Paramètre | Rôle |
+| --- | --- |
+| `1600` / `1610` / `1612` | Mode ECS / consigne nominale / consigne réduite |
+| `8830` | Température du ballon |
+| `8003` | État de la production ECS |
+| `8820` | Commande de la vanne 3 voies Q3 (retour MQTT direct) |
+| `5731` | Type de Q3 (`2` = vanne de dérivation) |
+
+**Facultatifs**
+
+| Paramètre | Rôle |
+| --- | --- |
+| `0` | Horloge de la PAC (affichage et synchronisation) |
+| `701` / `1001` | État de la dérogation C1 / C2 |
+| `10990` / `10991` | Durée / écart de dérogation C1 |
+| `10992` / `10993` | Durée / écart de dérogation C2 |
+| `8450` / `8451` | Heures de fonctionnement / démarrages du compresseur |
+| `2842` / `2843` | Durées minimales de marche / d'arrêt du compresseur |
+| `7072` / `7073` | Démarrages par heure : seuil / actuel |
+
+**Lus en HTTP JSON, sans emplacement MQTT** (option **Adresse BSB-LAN JSON**) : appoint électrique ECS `8821`, historique des défauts `6800–6819`, programmes horaires, loi d'eau (`720`, `721`, `730`, `740`, `741`, `750` et `1020`, `1021`, `1030`, `1040`, `1041`, `1050`).
+
+Ces numéros viennent de l'installation de référence : vérifiez-les sur votre régulateur avant d'écrire quoi que ce soit.
+
 ## 📦 Installation avec HACS
 
 1. Dans **HACS**, ouvrez le menu **⋮ → Dépôts personnalisés**.

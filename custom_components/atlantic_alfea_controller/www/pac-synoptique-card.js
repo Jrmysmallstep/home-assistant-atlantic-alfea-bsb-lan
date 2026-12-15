@@ -174,7 +174,7 @@ const icon = (name) => {
 };
 
 // Le visuel « maison 3D » est dessiné par pac-synoptique-photo-card.js, chargé à la demande.
-const PHOTO_VERSION = '1.5.29';
+const PHOTO_VERSION = '1.5.30b1';
 const PHOTO_TAG = 'pac-synoptique-photo-card';
 const VISUALS = ['schema','maison3d'];
 
@@ -476,7 +476,7 @@ class PacSynoptiqueCard extends HTMLElement {
     if(customElements.get(PHOTO_TAG)){
       const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
       for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size']) if(this._config[key]) config[key]=this._config[key];
-      if(this._config.track_energy===false) config.track_energy=false;
+      for(const key of ['track_energy','show_graphs','show_curve']) if(this._config[key]===false) config[key]=false;
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
       this.shadowRoot.innerHTML='';
@@ -1385,7 +1385,9 @@ class PacSynoptiqueCardEditor extends HTMLElement {
     this.shadowRoot.addEventListener('change', event => {
       if (!this._config) return;
       const element=event.target;
-      if (element?.id==='pac-track-energy') {
+      if (element?.id==='pac-show-graphs' || element?.id==='pac-show-curve') {
+        this._changed(element.id==='pac-show-graphs'?'show_graphs':'show_curve',element.value==='yes');
+      } else if (element?.id==='pac-track-energy') {
         this._changed('track_energy',element.value==='yes');this._render();
       } else if (element?.id==='pac-drawing-size') {
         this._changed('drawing_size',element.value);
@@ -1498,6 +1500,15 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           `<div class="field"><label for="pac-track-energy">Suivi de la consommation électrique</label><select id="pac-track-energy">
             <option value="yes"${config.track_energy===false?'':' selected'}>Oui</option>
             <option value="no"${config.track_energy===false?' selected':''}>Non — masquer puissance et consommation</option>
+          </select></div>`+
+          (config.track_energy===false?'':
+          `<div class="field"><label for="pac-show-graphs">Section « Consommation énergétique »</label><select id="pac-show-graphs">
+            <option value="yes"${config.show_graphs===false?'':' selected'}>Afficher</option>
+            <option value="no"${config.show_graphs===false?' selected':''}>Masquer</option>
+          </select></div>`)+
+          `<div class="field"><label for="pac-show-curve">Section « Loi d’eau »</label><select id="pac-show-curve">
+            <option value="yes"${config.show_curve===false?'':' selected'}>Afficher</option>
+            <option value="no"${config.show_curve===false?' selected':''}>Masquer</option>
           </select></div>`+
           (config.track_energy===false?'':
           this._sensorSelect('pac-energy-entity','Compteur d’énergie (kWh)','energy_entity','energy','Automatique — énergie totale de la PAC')+

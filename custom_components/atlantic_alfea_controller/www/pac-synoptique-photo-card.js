@@ -2911,12 +2911,22 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     if (first || this._entReg !== hass.entities || iaSig !== this._iaSig) {
       this._entReg = hass.entities; this._iaSig = iaSig; this._e = resolveEntities(hass, this._config);
     }
+    this._applyTheme(hass);
     this._L = layoutFor(this._config, hass, this._e);
     if (this._built && this._sig() !== this._namesSig) this._built = false;  // un nom ou la configuration a changé
     if (!this._built) this._build();
     this._update();
   }
 
+  // clair / sombre : suit le thème de Home Assistant (ou le réglage de la carte) pour l'en-tête, le fond et les onglets
+  _applyTheme(hass) {
+    const sel = this._config?.theme_mode || "auto";
+    const dark = sel === "auto"
+      ? (typeof hass.themes?.darkMode === "boolean" ? hass.themes.darkMode : !!window.matchMedia?.("(prefers-color-scheme: dark)").matches)
+      : sel === "dark";
+    const v = dark ? "dark" : "light";
+    if (this.getAttribute("data-theme") !== v) this.setAttribute("data-theme", v);
+  }
   // signature de ce qui impose de reconstruire la carte (noms des circuits, configuration dessinée)
   _sig() { return this._cname(1) + "|" + this._cname(2) + "|" + [this._L?.ecs, this._L?.rad, this._L?.floor].join(","); }
   // énergie du jour : variation du compteur depuis minuit (statistiques de HA), suivie en direct
@@ -3264,19 +3274,23 @@ class PacSynoptiquePhotoCard extends HTMLElement {
 <style>
   :host { display:block; --glass: rgba(14,18,26,.62); --line: rgba(255,255,255,.12); --txt:#f3f5f8; --mut:#9aa4b2;
           --hot:#ff5a2a; --cold:#3aa0ff; --ok:#3ddc84; --warn:#ffb020; }
-  ha-card { overflow:hidden; background:#0b0e13 !important; background-color:#0b0e13 !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; --ha-card-background:#0b0e13; --card-background-color:#0b0e13; color:var(--txt); font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); }
-  .top { background:#0b0e13; color:var(--txt); display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
-  .top .t { font-size:20px; font-weight:600; } .top .st { color:var(--mut); font-size:15px; }
+  :host { --hbg:#0b0e13; --htxt:#f3f5f8; --hmut:#9aa4b2; --hline:rgba(255,255,255,.12); --hpill:rgba(255,255,255,.07);
+          --hok:#3ddc84; --hwarn:#ffb020; --hhot:#ffb08a; --herr:#ff6b6b; }
+  :host([data-theme="light"]) { --hbg:var(--ha-card-background, var(--card-background-color, #fff)); --htxt:#1f2d3a; --hmut:#5d7083;
+          --hline:rgba(20,40,60,.16); --hpill:rgba(20,40,60,.06); --hok:#0b7a5e; --hwarn:#9a5800; --hhot:#b4441c; --herr:#c62828; }
+  ha-card { overflow:hidden; background:var(--hbg); color:var(--htxt); font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif); }
+  .top { background:var(--hbg); color:var(--htxt); display:flex; align-items:center; gap:14px; padding:12px 18px; border-bottom:1px solid var(--hline); flex-wrap:wrap; }
+  .top .t { font-size:20px; font-weight:600; } .top .st { color:var(--hmut); font-size:15px; }
   .top .sp { flex:1 }
   .pill { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:13px; font-weight:600;
-          background:rgba(255,255,255,.07); border:1px solid var(--line); cursor:pointer; white-space:nowrap; }
-  .pill.ok { color:var(--ok); } .pill.warn { color:var(--warn); } .pill.err { color:#ff6b6b; border-color:rgba(255,80,80,.55); background:rgba(255,60,60,.12); }
+          background:var(--hpill); border:1px solid var(--hline); color:var(--htxt); cursor:pointer; white-space:nowrap; }
+  .pill.ok { color:var(--hok); } .pill.warn { color:var(--hwarn); } .pill.err { color:var(--herr); border-color:rgba(255,80,80,.55); background:rgba(255,60,60,.12); }
   .offline { position:absolute; left:50%; top:3%; transform:translateX(-50%); z-index:5; max-width:92%; padding:8px 16px;
              border-radius:10px; background:rgba(120,10,10,.82); border:1px solid rgba(255,120,120,.6); color:#fff;
              font-size:clamp(11px, 1.6cqw, 15px); font-weight:600; text-align:center; backdrop-filter:blur(4px); pointer-events:none; }
-  .offline small { display:block; font-weight:400; opacity:.85; } .pill.hot { color:#ffb08a; border-color:rgba(255,90,42,.5); }
+  .offline small { display:block; font-weight:400; opacity:.85; } .pill.hot { color:var(--hhot); border-color:rgba(255,90,42,.5); }
   .dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
-  .stage { position:relative; container-type:inline-size; background:#000; }
+  .stage { position:relative; container-type:inline-size; background:var(--hbg); color:var(--txt); }
   .pic { position:relative; aspect-ratio:${W}/${H}; }
   .flow.tube { stroke-width:7; stroke-dasharray:none; animation:none; }
   .flow.tube.on { opacity:.85; }
@@ -3584,7 +3598,7 @@ class PacSynoptiquePhotoCard extends HTMLElement {
     const el = document.createElement("pac-photo-tabs");
     try {
       el.setConfig({
-        type: "custom:pac-photo-tabs", theme_mode: "dark",
+        type: "custom:pac-photo-tabs", theme_mode: this._config.theme_mode || "auto",
         circuit_1_name: this._cname(1), circuit_2_name: this._cname(2),
         power_entity: this._e.power, energy_entity: this._e.energy,
         show_controls: !!c.show_controls, show_diagnostics: !!c.show_diagnostics, show_graphs: !!c.show_graphs && c.track_energy !== false, track_energy: c.track_energy !== false,

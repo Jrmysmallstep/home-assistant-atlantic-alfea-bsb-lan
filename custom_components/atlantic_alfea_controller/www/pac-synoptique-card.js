@@ -475,7 +475,7 @@ class PacSynoptiqueCard extends HTMLElement {
     if(this._photo){this._photo.hass=hass;return;}
     if(customElements.get(PHOTO_TAG)){
       const config={type:'custom:'+PHOTO_TAG,layout:'etage'};
-      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size']) if(this._config[key]) config[key]=this._config[key];
+      for(const key of ['circuit_1_name','circuit_2_name','energy_entity','power_entity','drawing_size','theme_mode']) if(this._config[key]) config[key]=this._config[key];
       for(const key of ['track_energy','show_graphs','show_curve']) if(this._config[key]===false) config[key]=false;
       this._photo=document.createElement(PHOTO_TAG);
       this._photo.setConfig(config);
@@ -1493,6 +1493,11 @@ class PacSynoptiqueCardEditor extends HTMLElement {
           <div class="hint">La maison 3D est aussi en lecture seule. Les réglages ci-dessous ne concernent que le schéma.</div>
         </div>
         ${visual!=='maison3d'?'':
+          `<div class="field"><label for="pac-theme-choice">Apparence</label><select id="pac-theme-choice">
+            <option value="auto"${selected('auto')}>Automatique (thème Home Assistant)</option>
+            <option value="light"${selected('light')}>Clair</option>
+            <option value="dark"${selected('dark')}>Sombre</option>
+          </select></div>`+
           `<div class="field"><label for="pac-drawing-size">Taille du dessin</label><select id="pac-drawing-size">
             <option value="screen"${config.drawing_size==='width'?'':' selected'}>Adaptée à l’écran (ordinateur, tablette)</option>
             <option value="width"${config.drawing_size==='width'?' selected':''}>Pleine largeur</option>

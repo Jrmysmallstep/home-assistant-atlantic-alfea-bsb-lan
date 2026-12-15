@@ -5,6 +5,9 @@
 - Quand la passerelle BSB-LAN est hors ligne, une alerte apparaît aussi dans
   Paramètres → Système → Réparations (avec l'heure du début) et disparaît
   seule au retour de la passerelle.
+- Maison 3D : l'en-tête, le fond et les sections suivent le thème clair ou sombre
+  de Home Assistant (réglage « Apparence » dans le menu) ; le dessin et ses
+  cadres restent sombres.
 
 ## 1.5.30 — Maison 3D : affichage et lisibilité
 

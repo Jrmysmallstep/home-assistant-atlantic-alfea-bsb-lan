@@ -207,6 +207,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             mqtt_unsubscribers.extend(subscriptions)
             mqtt_subscribed = True
 
+    @callback
     def _mqtt_component_loaded(event) -> None:
         if event.data.get("component") == "mqtt":
             hass.async_create_task(_subscribe_feedback())

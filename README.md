@@ -1,5 +1,7 @@
 # Atlantic Alféa BSB-LAN pour Home Assistant
 
+[![Offrir un café](https://img.shields.io/badge/Offrir_un_caf%C3%A9-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/jrmysmallstep)
+
 **Pilotez et surveillez votre pompe à chaleur Atlantic Alféa depuis Home Assistant, tout en conservant la régulation native de la PAC.**
 
 Cette intégration communautaire relie **Home Assistant** à une **pompe à chaleur Atlantic Alféa Extensa Duo** via une passerelle **BSB-LAN**. Elle rassemble les températures, les états de fonctionnement, les commandes des deux circuits et l'eau chaude sanitaire (ECS) dans une interface unique.
@@ -277,3 +279,7 @@ La carte présente les cinq programmes et permet de demander leur **relecture** 
 ---
 
 **Projet communautaire non officiel**, sans affiliation avec Atlantic ni avec les développeurs de BSB-LAN. Les essais sur une installation de référence ne garantissent pas un fonctionnement identique sur toutes les PAC.
+
+## ☕ Soutenir le projet
+
+Cette intégration est gratuite. Si elle vous est utile, vous pouvez [m'offrir un café](https://buymeacoffee.com/jrmysmallstep). C'est facultatif et n'ouvre droit à aucune fonction en plus. Une étoile sur le dépôt ou un retour d'expérience aident tout autant.

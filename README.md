@@ -276,10 +276,10 @@ La carte présente les cinq programmes et permet de demander leur **relecture** 
 - [Signaler un problème ou proposer une amélioration](https://github.com/Jrmysmallstep/home-assistant-atlantic-alfea-bsb-lan/issues)
 - [Versions publiées](https://github.com/Jrmysmallstep/home-assistant-atlantic-alfea-bsb-lan/releases)
 
----
-
-**Projet communautaire non officiel**, sans affiliation avec Atlantic ni avec les développeurs de BSB-LAN. Les essais sur une installation de référence ne garantissent pas un fonctionnement identique sur toutes les PAC.
-
 ## ☕ Soutenir le projet
 
 Cette intégration est gratuite. Si elle vous est utile, vous pouvez [m'offrir un café](https://buymeacoffee.com/jrmysmallstep). C'est facultatif et n'ouvre droit à aucune fonction en plus. Une étoile sur le dépôt ou un retour d'expérience aident tout autant.
+
+---
+
+**Projet communautaire non officiel**, sans affiliation avec Atlantic ni avec les développeurs de BSB-LAN. Les essais sur une installation de référence ne garantissent pas un fonctionnement identique sur toutes les PAC.
